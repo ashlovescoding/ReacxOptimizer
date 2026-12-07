@@ -43,9 +43,17 @@ $rawScript = ($rawScript -replace "`r?`n", "`r`n")
 
 $distPs1 = Join-Path $distDir "reacx.ps1"
 $sitePs1 = Join-Path $sitePublicDir "reacx.ps1"
-$utf8Bom = New-Object System.Text.UTF8Encoding($true)
-[System.IO.File]::WriteAllText($distPs1, $rawScript, $utf8Bom)
-[System.IO.File]::WriteAllText($sitePs1, $rawScript, $utf8Bom)
+# Write WITHOUT UTF-8 BOM so irm <url>/reacx.ps1 | iex never fails with Windows-1252 BOM prefix (EF BB BF)
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($distPs1, $rawScript, $utf8NoBom)
+[System.IO.File]::WriteAllText($sitePs1, $rawScript, $utf8NoBom)
+
+# Ensure archived v1.0.0 script is also BOM-free for irm | iex compatibility
+$v1Ps1 = Join-Path $root "versions\v1.0.0\reacx-v1.0.0.ps1"
+if (Test-Path -LiteralPath $v1Ps1) {
+    $v1Text = [System.IO.File]::ReadAllText($v1Ps1, [System.Text.Encoding]::UTF8)
+    [System.IO.File]::WriteAllText($v1Ps1, $v1Text, $utf8NoBom)
+}
 
 # Compile standalone Reacx.exe via .NET Framework csc.exe
 $cscCandidates = @(

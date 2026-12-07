@@ -1,18 +1,11 @@
-﻿<#
-.SYNOPSIS
-    Reacx - Windows PC Optimizer, Gaming Tweaker & App Installer (Win7 - Win11 / PS 2.0 - 5.1+)
-.DESCRIPTION
-    Standalone, single-file PowerShell WPF GUI tweaker & EXE payload featuring:
-    - Embedded custom Reacx brand logo & rounded R mark (New-ReacxLogoImage)
-    - Borderless dark sidebar UI with NVIDIA & AMD GPU tweaks, Winget + Chocolatey App Installs,
-      Debloat & Startup manager, Config & Repairs, and Windows Update controls
-    - Windows 7, 8, 8.1, 10, and 11 compatibility with automatic OS gating & command fallbacks
-    - Declarative, reversible tweaks with Check / Apply / Revert scriptblocks and background Runspaces
-.EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\reacx.ps1
-    Reacx.exe
-    irm https://yourdomain.com/reacx.ps1 | iex
-#>
+# Reacx - Windows PC Optimizer, Gaming Tweaker & App Installer (Win7 - Win11 / PS 2.0 - 5.1+)
+# Standalone, single-file PowerShell WPF GUI tweaker & EXE payload featuring:
+#   - Embedded custom Reacx brand logo & rounded R mark (New-ReacxLogoImage)
+#   - Borderless dark sidebar UI with NVIDIA & AMD GPU tweaks, Winget + Chocolatey App Installs,
+#     Debloat & Startup manager, Config & Repairs, and Windows Update controls
+#   - Windows 7, 8, 8.1, 10, and 11 compatibility with automatic OS gating & command fallbacks
+#   - Declarative, reversible tweaks with Check / Apply / Revert scriptblocks and background Runspaces
+# Usage: irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex
 [CmdletBinding()]
 param(
     [string]$Preset,
@@ -255,6 +248,43 @@ function Write-ReacxLog {
     }
 }
 
+function New-ReacxTempEntryFile {
+    $tmpPath = Join-Path $env:TEMP ("Reacx-Entry-" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".ps1")
+    $prelude = Get-ReacxWorkerPrelude
+    $xamlB64 = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($script:ReacxXaml))
+    $drFlag = if ($script:ReacxState.DryRun) { "`$true" } else { "`$false" }
+    $srFlag = if ($script:ReacxState.SkipRestore) { "`$true" } else { "`$false" }
+    $seFlag = if ($script:ReacxState.SkipElevation) { "`$true" } else { "`$false" }
+    $runner = @"
+try {
+    `$ErrorActionPreference = "Stop"
+    `$dataRoot = Join-Path `$env:LOCALAPPDATA "Reacx"
+    `$backupRoot = Join-Path `$dataRoot "backups"
+    `$logRoot = Join-Path `$dataRoot "logs"
+    `$script:ReacxState = [hashtable]::Synchronized(@{
+        Version = "2.0.0"; DryRun = $drFlag; SkipElevation = $seFlag; SkipRestore = $srFlag; IsAdmin = `$false
+        DataDir = `$dataRoot; BackupDir = `$backupRoot; LogDir = `$logRoot
+        LogFile = (Join-Path `$logRoot ("reacx-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log"))
+        BackupFile = (Join-Path `$backupRoot ("reg-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".json"))
+        LogQueue = [System.Collections.Queue]::Synchronized((New-Object System.Collections.Queue))
+        BackupEntries = (New-Object System.Collections.ArrayList)
+        ProgressPct = 0; ProgressText = "Ready"; OsInfo = `$null; SuppressHost = `$false
+    })
+$prelude
+    `$script:ReacxXaml = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String("$xamlB64"))
+    Initialize-ReacxDirs
+    `$script:ReacxState.IsAdmin = Test-ReacxAdmin
+    Start-ReacxGui
+} finally {
+    if (`$PSCommandPath -and (Test-Path -LiteralPath `$PSCommandPath)) {
+        Remove-Item -LiteralPath `$PSCommandPath -Force -ErrorAction SilentlyContinue
+    }
+}
+"@
+    [System.IO.File]::WriteAllText($tmpPath, $runner, (New-Object System.Text.UTF8Encoding($false)))
+    return $tmpPath
+}
+
 function Invoke-ReacxSelfElevate {
     param([string]$ScriptPath = "", [hashtable]$ForwardParams = @{})
 
@@ -276,24 +306,25 @@ function Invoke-ReacxSelfElevate {
     $argParts = New-Object System.Collections.ArrayList
     [void]$argParts.Add("-NoProfile"); [void]$argParts.Add("-ExecutionPolicy"); [void]$argParts.Add("Bypass"); [void]$argParts.Add("-STA")
 
+    $launchPath = if ($ScriptPath -and (Test-Path -LiteralPath $ScriptPath)) { $ScriptPath } else { New-ReacxTempEntryFile }
+    [void]$argParts.Add("-File"); [void]$argParts.Add('"' + $launchPath + '"')
     if ($ScriptPath -and (Test-Path -LiteralPath $ScriptPath)) {
-        [void]$argParts.Add("-File"); [void]$argParts.Add('"' + $ScriptPath + '"')
         foreach ($k in $ForwardParams.Keys) {
             $v = $ForwardParams[$k]
             if ($v -is [switch] -or $v -is [bool]) { if ($v) { [void]$argParts.Add("-$k") } }
             elseif ($null -ne $v -and "$v" -ne "") { [void]$argParts.Add("-$k"); [void]$argParts.Add('"' + "$v".Replace('"', '\"') + '"') }
         }
-        try {
-            Start-Process -FilePath $psExe -ArgumentList ($argParts.ToArray() -join " ") -Verb RunAs | Out-Null
-            return $false
-        } catch {
-            Write-ReacxLog "Elevation cancelled or failed: $($_.Exception.Message)" "ERR"
-            return $false
-        }
     }
-
-    Write-ReacxLog "Cannot auto-elevate from an interactive memory session without a file path. Launch PowerShell as Administrator." "WARN"
-    return $true
+    try {
+        Start-Process -FilePath $psExe -ArgumentList ($argParts.ToArray() -join " ") -Verb RunAs | Out-Null
+        return $false
+    } catch {
+        if ((-not $ScriptPath) -and $launchPath -and (Test-Path -LiteralPath $launchPath)) {
+            Remove-Item -LiteralPath $launchPath -Force -ErrorAction SilentlyContinue
+        }
+        Write-ReacxLog "Elevation cancelled or failed: $($_.Exception.Message)" "ERR"
+        return $false
+    }
 }
 
 # ==============================================================================
@@ -1252,7 +1283,7 @@ function Get-ReacxDiskHealth {
         }
 
         $extraParts = New-Object System.Collections.ArrayList
-        if ($tempC -gt 0) { [void]$extraParts.Add("${tempC}°C") }
+        if ($tempC -gt 0) { [void]$extraParts.Add("${tempC}$([char]176)C") }
         if ($hours -gt 0) { [void]$extraParts.Add("$hours hrs") }
         if ($lifePct -lt 0 -and -not $isAdmin) { [void]$extraParts.Add("Run Admin for SMART wear %") }
         elseif ($lifePct -lt 0 -and $mediaTag -eq "HDD") { [void]$extraParts.Add("SMART OK (HDD)") }
@@ -3646,13 +3677,14 @@ if (-not (Invoke-ReacxSelfElevate -ScriptPath $MyInvocation.MyCommand.Path -Forw
 
 if (-not $NoGui -and [System.Threading.Thread]::CurrentThread.ApartmentState -ne [System.Threading.ApartmentState]::STA) {
     $psExe = $null; try { $psExe = (Get-Process -Id $PID -ErrorAction SilentlyContinue).Path } catch {}; if (-not $psExe) { $psExe = "powershell.exe" }
+    $launchTarget = if ($MyInvocation.MyCommand.Path) { $MyInvocation.MyCommand.Path } else { New-ReacxTempEntryFile }
+    $ap = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", ('"' + $launchTarget + '"'))
     if ($MyInvocation.MyCommand.Path) {
-        $ap = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", ('"' + $MyInvocation.MyCommand.Path + '"'))
         if ($DryRun) { $ap += "-DryRun" }; if ($SkipElevation) { $ap += "-SkipElevation" }; if ($SkipRestorePoint) { $ap += "-SkipRestorePoint" }
         if ($Preset) { $ap += @("-Preset", ('"' + $Preset + '"')) }; if ($Config) { $ap += @("-Config", ('"' + $Config + '"')) }; if ($Revert) { $ap += "-Revert" }
-        Start-Process -FilePath $psExe -ArgumentList ($ap -join " ")
-        return
     }
+    Start-Process -FilePath $psExe -ArgumentList ($ap -join " ")
+    return
 }
 
 if ($NoGui -or $Preset -or $Config) {

@@ -36,7 +36,21 @@ $tokens = $null; $errors = $null
 [void][System.Management.Automation.Language.Parser]::ParseFile($distPs1, [ref]$tokens, [ref]$errors)
 Assert-True ($errors.Count -eq 0) "AST parse clean for dist\reacx.ps1"
 
-$rawText = [System.IO.File]::ReadAllText($distPs1, [System.Text.Encoding]::UTF8)
+$ps1Bytes = [System.IO.File]::ReadAllBytes($distPs1)
+$hasBom = ($ps1Bytes.Length -ge 3 -and $ps1Bytes[0] -eq 0xEF -and $ps1Bytes[1] -eq 0xBB -and $ps1Bytes[2] -eq 0xBF)
+Assert-True (-not $hasBom) "dist\reacx.ps1 has no UTF-8 BOM (safe for irm | iex)"
+
+$rawText = [System.IO.File]::ReadAllText($distPs1, [System.Text.Encoding]::GetEncoding(1252))
+$iexErrs = $null
+[void][System.Management.Automation.Language.Parser]::ParseInput($rawText, [ref]$null, [ref]$iexErrs)
+Assert-True ($iexErrs.Count -eq 0) "Latin-1 HTTP irm | iex ParseInput clean (0 errors)"
+Assert-True (-not ($rawText -match '[^\x00-\x7F]')) "dist\reacx.ps1 is 100% 7-bit ASCII (zero encoding drift over HTTP)"
+
+# Execute simulated irm | iex payload cleanly in-process via ScriptBlock + Invoke-Expression
+$sbIex = [scriptblock]::Create($rawText)
+$sbOut = (& $sbIex -NoGui -DryRun -SkipElevation -SkipRestorePoint -Preset Gaming 2>&1 | Out-String)
+Assert-True ($LASTEXITCODE -eq 0 -and ($sbOut -notmatch 'ParserError|\[ERR\]')) "Simulated HTTP irm | iex payload executed cleanly"
+
 Assert-True (-not ($rawText -match '\[ordered\]@|\[PSCustomObject\]@|\s-(in|notin)\s|\$PSScriptRoot')) "PS 2.0-5.1 compatibility syntax clean"
 Assert-True (-not ($rawText -match '(?i)crimson')) "Zero 'Crimson' references remain in dist\reacx.ps1"
 $indexHtml = [System.IO.File]::ReadAllText((Join-Path $repoRoot "site\public\index.html"), [System.Text.Encoding]::UTF8)

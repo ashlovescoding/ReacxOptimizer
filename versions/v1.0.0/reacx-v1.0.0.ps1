@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Reacx Optimizer v1.0.0 (Classic Modular Cyan Dark Edition, Win7 - Win11 / PS 2.0 - 5.1+)
 #>
