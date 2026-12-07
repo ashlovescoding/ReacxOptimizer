@@ -173,6 +173,20 @@ Assert-True ($hw7.GpuText.Length -gt 4 -and $hw7.AudioText.Length -gt 2 -and $hw
 $diskList = @(Get-ReacxDiskHealth)
 Assert-True ($diskList.Count -ge 1 -and ($diskList | Where-Object { $_.VolumesShort -match '[A-Z]:' }).Count -ge 1) "Get-ReacxDiskHealth enumerated $($diskList.Count) drive(s) with letters & health"
 
+Assert-True ((Convert-ReacxToInt32Bits 4294967295) -eq -1) "Convert-ReacxToInt32Bits maps unsigned DWORD 4294967295 (0xFFFFFFFF) cleanly to -1"
+$tmpReg = "HKCU:\Software\ReacxTestMmcss_" + [guid]::NewGuid().ToString("N").Substring(0, 8)
+try {
+    $prevDry = $script:ReacxState.DryRun
+    $script:ReacxState.DryRun = $false
+    [void](Set-ReacxRegValue -Path $tmpReg -Name "NetworkThrottlingIndex" -Type "DWord" -Value 4294967295)
+    $dwordMatch = Test-ReacxRegValue -Path $tmpReg -Name "NetworkThrottlingIndex" -ExpectedValue -1 -Type "DWord"
+    $dwordMismatch = -not (Test-ReacxRegValue -Path $tmpReg -Name "NetworkThrottlingIndex" -ExpectedValue 10 -Type "DWord")
+    Assert-True ($dwordMatch -and $dwordMismatch) "Test-ReacxRegValue handles 0xFFFFFFFF (4294967295) NetworkThrottlingIndex without overflow"
+} finally {
+    $script:ReacxState.DryRun = $prevDry
+    if (Test-Path -LiteralPath $tmpReg) { Remove-Item -LiteralPath $tmpReg -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Write-Host "`n=== 4. Reacx.exe / Reacx-Win7.exe Dry-Run & Live WPF Smoke Test ===" -ForegroundColor Cyan
 & $distExe -NoGui -Preset Gaming -DryRun -SkipElevation -SkipRestorePoint
 Assert-True ($LASTEXITCODE -eq 0) "dist\Reacx.exe -NoGui -Preset Gaming -DryRun exited 0"

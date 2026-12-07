@@ -429,6 +429,18 @@ function Save-ReacxRegistryBackup {
     } catch {}
 }
 
+function Convert-ReacxToInt32Bits {
+    param($RawValue)
+    if ($null -eq $RawValue) { return $null }
+    if ($RawValue -is [int32]) { return $RawValue }
+    if ($RawValue -is [uint32]) { return [System.BitConverter]::ToInt32([System.BitConverter]::GetBytes([uint32]$RawValue), 0) }
+    [int64]$n = [int64]$RawValue
+    if ($n -gt [int32]::MaxValue -and $n -le 4294967295) {
+        return [System.BitConverter]::ToInt32([System.BitConverter]::GetBytes([uint32]$n), 0)
+    }
+    return [int32]$n
+}
+
 function Set-ReacxRegValue {
     param([string]$Path, [string]$Name, [string]$Type, $Value)
     if ($script:ReacxState.DryRun) {
@@ -442,7 +454,7 @@ function Set-ReacxRegValue {
         return $true
     }
     $val = $Value
-    if ($Type -eq "DWord") { $val = [int32]([int64]$Value) }
+    if ($Type -eq "DWord") { $val = Convert-ReacxToInt32Bits $Value }
     elseif ($Type -eq "QWord") { $val = [int64]$Value }
     elseif ($Type -eq "String" -or $Type -eq "ExpandString") { $val = [string]$Value }
     New-ItemProperty -LiteralPath $Path -Name $Name -Value $val -PropertyType $Type -Force -ErrorAction Stop | Out-Null
@@ -480,7 +492,10 @@ function Test-ReacxRegValue {
     if ($null -eq $prop) { return ($ExpectedValue -eq "__DELETE__") }
     if ($ExpectedValue -eq "__DELETE__") { return $false }
     $actual = $prop.$Name
-    if ($Type -eq "DWord") { return ([int32]([int64]$actual) -eq [int32]([int64]$ExpectedValue)) }
+    if ($Type -eq "DWord") {
+        if ($null -eq $actual) { return $false }
+        return ((Convert-ReacxToInt32Bits $actual) -eq (Convert-ReacxToInt32Bits $ExpectedValue))
+    }
     if ($Type -eq "QWord") { return ([int64]$actual -eq [int64]$ExpectedValue) }
     return ("$actual" -eq "$ExpectedValue")
 }
