@@ -1,0 +1,82 @@
+{
+  "windowsFeatures": [
+    {
+      "id": "netfx3",
+      "name": ".NET Framework 3.5 (includes 2.0 and 3.0)",
+      "featureName": "NetFx3",
+      "description": "Required by older PC games and legacy tools"
+    },
+    {
+      "id": "wsl",
+      "name": "Windows Subsystem for Linux (WSL)",
+      "featureName": "Microsoft-Windows-Subsystem-Linux",
+      "description": "Run Linux distributions natively on Windows"
+    },
+    {
+      "id": "vm_platform",
+      "name": "Virtual Machine Platform",
+      "featureName": "VirtualMachinePlatform",
+      "description": "Hypervisor platform required for WSL2 and Windows Sandbox"
+    },
+    {
+      "id": "sandbox",
+      "name": "Windows Sandbox",
+      "featureName": "Containers-DisposableClientVM",
+      "description": "Lightweight isolated desktop to safely test untrusted files"
+    },
+    {
+      "id": "hyperv",
+      "name": "Hyper-V Hypervisor",
+      "featureName": "Microsoft-Hyper-V-All",
+      "description": "Full Windows virtualization (note: may reduce gaming FPS if VBS is active)"
+    },
+    {
+      "id": "telnet",
+      "name": "Telnet Client",
+      "featureName": "TelnetClient",
+      "description": "Simple TCP port connectivity testing tool"
+    }
+  ],
+  "dnsProviders": [
+    {
+      "id": "dhcp",
+      "name": "Automatic (DHCP / ISP Default)",
+      "primary": "",
+      "secondary": ""
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare (1.1.1.1 / 1.0.0.1)",
+      "primary": "1.1.1.1",
+      "secondary": "1.0.0.1"
+    },
+    {
+      "id": "google",
+      "name": "Google Public DNS (8.8.8.8 / 8.8.4.4)",
+      "primary": "8.8.8.8",
+      "secondary": "8.8.4.4"
+    },
+    {
+      "id": "quad9",
+      "name": "Quad9 Security (9.9.9.9 / 149.112.112.112)",
+      "primary": "9.9.9.9",
+      "secondary": "149.112.112.112"
+    },
+    {
+      "id": "adguard",
+      "name": "AdGuard Ad-Blocking DNS (94.140.14.14 / 94.140.15.15)",
+      "primary": "94.140.14.14",
+      "secondary": "94.140.15.15"
+    }
+  ],
+  "legacyPanels": [
+    { "id": "ncpa", "name": "Network Adapters (ncpa.cpl)", "command": "ncpa.cpl" },
+    { "id": "mmsys", "name": "Sound Devices (mmsys.cpl)", "command": "mmsys.cpl" },
+    { "id": "powercfg", "name": "Power Options (powercfg.cpl)", "command": "powercfg.cpl" },
+    { "id": "sysdm", "name": "System Properties (sysdm.cpl)", "command": "sysdm.cpl" },
+    { "id": "appwiz", "name": "Programs & Features (appwiz.cpl)", "command": "appwiz.cpl" },
+    { "id": "devmgmt", "name": "Device Manager (devmgmt.msc)", "command": "devmgmt.msc" },
+    { "id": "services", "name": "Windows Services (services.msc)", "command": "services.msc" },
+    { "id": "resmon", "name": "Resource Monitor (resmon.exe)", "command": "resmon.exe" }
+  ]
+}

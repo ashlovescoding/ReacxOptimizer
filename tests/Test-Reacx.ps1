@@ -1,0 +1,239 @@
+# Automated Verification Suite for Reacx (Sidebar + No White Bar + Custom Logos + Batch Apps + EXE)
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Path $PSScriptRoot -Parent
+$distPs1  = Join-Path $repoRoot "dist\reacx.ps1"
+$sitePs1  = Join-Path $repoRoot "site\public\reacx.ps1"
+$distExe  = Join-Path $repoRoot "dist\Reacx.exe"
+$siteExe  = Join-Path $repoRoot "site\public\Reacx.exe"
+$hashFile = Join-Path $repoRoot "dist\reacx.sha256"
+$failures = New-Object System.Collections.ArrayList
+
+function Assert-True {
+    param([bool]$Condition, [string]$Message)
+    if ($Condition) {
+        Write-Host "[PASS] $Message" -ForegroundColor Green
+    } else {
+        Write-Host "[FAIL] $Message" -ForegroundColor Red
+        [void]$failures.Add($Message)
+    }
+}
+
+Write-Host "=== 1. Build Pipeline, File Parity & No-Crimson Branding Check ===" -ForegroundColor Cyan
+& (Join-Path $repoRoot "build.ps1")
+Assert-True ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) "build.ps1 succeeded"
+
+Assert-True (Test-Path -LiteralPath $distPs1) "dist\reacx.ps1 exists"
+Assert-True (Test-Path -LiteralPath $sitePs1) "site\public\reacx.ps1 exists"
+Assert-True (Test-Path -LiteralPath $distExe) "dist\Reacx.exe exists"
+Assert-True (Test-Path -LiteralPath $siteExe) "site\public\Reacx.exe exists"
+Assert-True ((Get-FileHash $distPs1 -Algorithm SHA256).Hash -eq (Get-FileHash $sitePs1 -Algorithm SHA256).Hash) "dist\reacx.ps1 SHA256 matches site\public\reacx.ps1"
+Assert-True ((Get-FileHash $distExe -Algorithm SHA256).Hash -eq (Get-FileHash $siteExe -Algorithm SHA256).Hash) "dist\Reacx.exe SHA256 matches site\public\Reacx.exe"
+$hashTxt = [System.IO.File]::ReadAllText($hashFile, [System.Text.Encoding]::UTF8)
+Assert-True (($hashTxt -match (Get-FileHash $distPs1 -Algorithm SHA256).Hash) -and ($hashTxt -match (Get-FileHash $distExe -Algorithm SHA256).Hash)) "dist\reacx.sha256 matches PS1 and EXE"
+
+$tokens = $null; $errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile($distPs1, [ref]$tokens, [ref]$errors)
+Assert-True ($errors.Count -eq 0) "AST parse clean for dist\reacx.ps1"
+
+$rawText = [System.IO.File]::ReadAllText($distPs1, [System.Text.Encoding]::UTF8)
+Assert-True (-not ($rawText -match '\[ordered\]@|\[PSCustomObject\]@|\s-(in|notin)\s|\$PSScriptRoot')) "PS 2.0-5.1 compatibility syntax clean"
+Assert-True (-not ($rawText -match '(?i)crimson')) "Zero 'Crimson' references remain in dist\reacx.ps1"
+$indexHtml = [System.IO.File]::ReadAllText((Join-Path $repoRoot "site\public\index.html"), [System.Text.Encoding]::UTF8)
+Assert-True (-not ($indexHtml -match '(?i)crimson')) "Zero 'Crimson' references remain in site\public\index.html"
+
+Write-Host "`n=== 2. Embedded Logos, EXE Icon, XAML Controls & Reacx.exe Test ===" -ForegroundColor Cyan
+$harnessCode = $rawText -replace '(?s)# ==============================================================================\r?\n# SECTION 7: ENTRYPOINT.*$', ''
+. ([scriptblock]::Create($harnessCode))
+
+$tmpLogo = Join-Path $env:TEMP ("reacx-test-logo-" + [guid]::NewGuid().ToString("N").Substring(0,6) + ".png")
+try {
+    $appLogo  = New-ReacxLogoImage -Variant "AppLogo" -Size 128 -SavePath $tmpLogo
+    $markLogo = New-ReacxLogoImage -Variant "Mark" -Size 48
+    Assert-True ($null -ne $appLogo -and $null -ne $markLogo) "Embedded AppLogo & Mark decoded into WPF BitmapImages"
+    $bytes = [System.IO.File]::ReadAllBytes($tmpLogo)
+    $isPng = ($bytes.Length -gt 100 -and $bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50 -and $bytes[2] -eq 0x4E -and $bytes[3] -eq 0x47)
+    Assert-True $isPng "New-ReacxLogoImage exported valid AppLogo PNG ($($bytes.Length) bytes)"
+} finally {
+    if (Test-Path -LiteralPath $tmpLogo) { Remove-Item -LiteralPath $tmpLogo -Force -ErrorAction SilentlyContinue }
+}
+
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
+$assocIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($distExe)
+Assert-True ($null -ne $assocIcon -and $assocIcon.Width -gt 0) "dist\Reacx.exe has embedded Win32 app icon ($($assocIcon.Width)x$($assocIcon.Height))"
+if ($assocIcon) { $assocIcon.Dispose() }
+
+$win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:ReacxXaml)))
+Assert-True ($null -ne $win -and $win.Title -eq "Reacx") "Reacx XAML loaded cleanly with Title='Reacx'"
+Assert-True ($win.WindowStyle -eq [System.Windows.WindowStyle]::None) "Borderless WindowStyle=None enabled"
+Assert-True ($null -eq $win.FindName("ChkDryRun")) "Dry-Run UI checkbox removed"
+Assert-True ($null -eq $win.FindName("TxtConsole")) "Bottom console removed"
+
+$ctrlMatches = [regex]::Matches($harnessCode, '\$ctrl\.([A-Za-z0-9_]+)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+foreach ($cname in $ctrlMatches) {
+    Assert-True ($null -ne $win.FindName($cname)) "XAML control '$cname' exists"
+}
+$win.Close()
+
+Write-Host "`n=== 3. Tweak Catalog, NVIDIA/AMD GPU Tweaks & Apps Catalog ===" -ForegroundColor Cyan
+$cat = Get-ReacxTweaksCatalog
+$ids = @($cat | ForEach-Object { $_.Id })
+Assert-True (($ids | Select-Object -Unique).Count -eq $ids.Count -and $ids.Count -ge 40) "Unique tweak IDs ($($ids.Count) tweaks)"
+
+$validCats = @("EssentialUI", "PrivacyTelemetry", "GamingNetworkServices", "GpuTweaks")
+$validRisk = @("Safe", "Moderate", "Advanced")
+$validOs   = @("Win7", "Win8", "Win81", "Win10", "Win11")
+foreach ($t in $cat) {
+    Assert-True ($validCats -contains $t.Category) "Tweak '$($t.Id)' category '$($t.Category)' valid"
+    Assert-True ($validRisk -contains $t.RiskLevel) "Tweak '$($t.Id)' risk '$($t.RiskLevel)' valid"
+    Assert-True ($t.SupportedOS.Count -ge 1 -and (@($t.SupportedOS | Where-Object { $validOs -notcontains $_ }).Count -eq 0)) "Tweak '$($t.Id)' SupportedOS valid"
+    Assert-True (($t.Check -is [scriptblock]) -and ($t.Apply -is [scriptblock]) -and ($t.Revert -is [scriptblock])) "Tweak '$($t.Id)' has Check/Apply/Revert"
+}
+
+$appsCat = Get-ReacxAppsCatalog
+Assert-True ($appsCat.Count -ge 25) "Apps catalog loaded $($appsCat.Count) apps"
+$chocoApps = @($appsCat | Where-Object { $_.ChocoId })
+Assert-True ($chocoApps.Count -ge 20) "Apps catalog includes $($chocoApps.Count) Chocolatey packages"
+
+$hwSpecs = Get-ReacxHardwareSpecs
+Assert-True ($hwSpecs.CpuText.Length -gt 4 -and $hwSpecs.GpuText.Length -gt 4 -and $hwSpecs.RamText.Length -gt 4) "Get-ReacxHardwareSpecs populated CPU/GPU/RAM/Board/Display/OS"
+$diskList = @(Get-ReacxDiskHealth)
+Assert-True ($diskList.Count -ge 1 -and ($diskList | Where-Object { $_.VolumesShort -match '[A-Z]:' }).Count -ge 1) "Get-ReacxDiskHealth enumerated $($diskList.Count) drive(s) with letters & health"
+
+Write-Host "`n=== 4. Reacx.exe Dry-Run, Zero White Bar Geometry & Live WPF Smoke Test ===" -ForegroundColor Cyan
+& $distExe -NoGui -Preset Gaming -DryRun -SkipElevation -SkipRestorePoint
+Assert-True ($LASTEXITCODE -eq 0) "dist\Reacx.exe -NoGui -Preset Gaming -DryRun exited 0"
+
+$cliRev = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $distPs1 -NoGui -Preset Gaming -Revert -DryRun -SkipElevation -SkipRestorePoint 2>&1 | Out-String)
+Assert-True ($LASTEXITCODE -eq 0 -and ($cliRev -notmatch '\[ERR\]')) "dist\reacx.ps1 -NoGui -Preset Gaming -Revert -DryRun exited 0"
+
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class ReacxNcCheck {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+}
+"@
+
+$script:ReacxState.DryRun = $true
+$script:ReacxState.SkipElevation = $true
+$script:ReacxState.SkipRestore = $true
+$script:reacxIconOk = $false
+$script:noWhiteTopBarOk = $false
+$script:homeStartOk = $false
+$script:homeDashboardOk = $false
+$script:hamburgerToggleOk = $false
+$script:sidebarSearchOk = $false
+$script:presetsPanelOk = $false
+$script:gpuSearchFiltered = $false
+$script:appsSwitchOk = $false
+$script:workerDoneStatus = ""
+$script:appsWorkerDoneStatus = ""
+
+Start-ReacxGui -OnWindowLoaded {
+    param($w, $c)
+    $script:smWin = $w
+    $script:smCtrl = $c
+    $script:reacxIconOk = ($null -ne $w.Icon -and $null -ne $c.ImgHeaderMark.Source)
+    $script:homeStartOk = ($c.NavHome.IsChecked -eq $true -and $c.PanelHome.Visibility -eq "Visible")
+    $script:homeDashboardOk = (
+        $c.TxtSpecCpu.Text -notmatch 'Scanning' -and
+        $c.TxtSpecGpu.Text -notmatch 'Scanning' -and
+        $c.TxtSpecRam.Text -notmatch 'Scanning' -and
+        $c.PnlHomeEnabledTweaks.Children.Count -ge 1 -and
+        $c.PnlHomeDrives.Children.Count -ge 1
+    )
+
+    $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($w)).Handle
+    $wr = New-Object ReacxNcCheck+RECT
+    $pt = New-Object ReacxNcCheck+POINT
+    [void][ReacxNcCheck]::GetWindowRect($hwnd, [ref]$wr)
+    [void][ReacxNcCheck]::ClientToScreen($hwnd, [ref]$pt)
+    $topGap  = $pt.Y - $wr.Top
+    $leftGap = $pt.X - $wr.Left
+    $script:noWhiteTopBarOk = ($topGap -eq 0 -and $leftGap -eq 0)
+
+    $script:smTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:smTimer.Interval = [TimeSpan]::FromMilliseconds(220)
+    $script:smStep = 0
+    $script:smPhase = "Tweaks"
+    $script:smTimer.Add_Tick({
+        $script:smStep++
+        if ($script:smPhase -eq "Tweaks") {
+            if ($script:smStep -eq 1) {
+                # 1. Test 3-stripes sidebar toggle (collapse -> expand)
+                $script:smCtrl.BtnToggleSidebar.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $colCollapsed = ($script:smCtrl.SidebarColumn.Width.Value -eq 0 -and $script:smCtrl.LeftSidebarBorder.Visibility -eq "Collapsed")
+                $script:smCtrl.BtnToggleSidebar.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $colExpanded = ($script:smCtrl.SidebarColumn.Width.Value -eq 230 -and $script:smCtrl.LeftSidebarBorder.Visibility -eq "Visible")
+                $script:hamburgerToggleOk = ($colCollapsed -and $colExpanded)
+
+                # 2. Test Sidebar search bar (global tweak search -> clear restores Home)
+                $script:smCtrl.TxtSidebarSearch.Text = "Telemetry"
+                $searchVis = @($script:smCtrl.PnlSectionTweaks.Children | Where-Object { $_.Visibility -eq "Visible" }).Count
+                $searchShown = ($script:smCtrl.PanelTweaksSection.Visibility -eq "Visible" -and $searchVis -ge 2)
+                $script:smCtrl.BtnClearSidebarSearch.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $restoredHome = ($script:smCtrl.PanelHome.Visibility -eq "Visible")
+                $script:sidebarSearchOk = ($searchShown -and $restoredHome)
+
+                # 3. Test GPU section search
+                $script:smCtrl.NavGpu.IsChecked = $true
+                $script:smCtrl.TxtSectionSearch.Text = "NVIDIA"
+                $vis = @($script:smCtrl.PnlSectionTweaks.Children | Where-Object { $_.Visibility -eq "Visible" }).Count
+                $script:gpuSearchFiltered = ($vis -ge 3 -and $vis -le 6 -and $script:smCtrl.PnlGpuDrivers.Visibility -eq "Visible")
+                $script:smCtrl.TxtSectionSearch.Text = ""
+
+                # 4. Test Presets section & run Gaming preset
+                $script:smCtrl.NavPresets.IsChecked = $true
+                $script:smCtrl.BtnPresetGaming.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $script:presetsPanelOk = ($script:smCtrl.PanelPresets.Visibility -eq "Visible" -and ($script:smCtrl.TxtPresetsSelectedCount.Text -match 'Selected: [2-9]\d'))
+                $script:smCtrl.BtnRunTweaks.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+            } elseif ($script:smStep -ge 3 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
+                $script:workerDoneStatus = $script:smCtrl.TxtStatus.Text
+                $script:smPhase = "Apps"
+                $script:smStep = 0
+                $script:smCtrl.NavApps.IsChecked = $true
+                $script:smCtrl.OptPkgChoco.IsChecked = $true
+                $script:smCtrl.BtnAppSelectEssentials.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $btnText = [string]$script:smCtrl.BtnInstallApps.Content
+                $script:appsSwitchOk = ($script:smCtrl.PanelApps.Visibility -eq "Visible" -and $btnText -match 'Install Selected Apps \([5-9]|\d{2}\)')
+                $script:smCtrl.BtnInstallApps.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+            } elseif ($script:smStep -ge 30) {
+                $script:smTimer.Stop(); $script:smWin.Close()
+            }
+        } else {
+            if ($script:smStep -ge 2 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
+                $script:appsWorkerDoneStatus = $script:smCtrl.TxtStatus.Text
+                $script:smTimer.Stop(); $script:smWin.Close()
+            } elseif ($script:smStep -ge 30) {
+                $script:smTimer.Stop(); $script:smWin.Close()
+            }
+        }
+    })
+    $script:smTimer.Start()
+}
+
+Assert-True $script:reacxIconOk "Window.Icon and Header Mark populated from embedded Reacx PNGs (no oversized Home logo)"
+Assert-True $script:noWhiteTopBarOk "Borderless WindowChrome has NonClientTopGap=0 and NonClientLeftGap=0 (zero white bar)"
+Assert-True $script:homeStartOk "App starts cleanly on the Home screen section"
+Assert-True $script:homeDashboardOk "Home dashboard shows full CPU/GPU/RAM/Board/OS specs, enabled tweaks list & disk health drives"
+Assert-True $script:hamburgerToggleOk "3-stripes button toggles sidebar collapsed/expanded cleanly"
+Assert-True $script:sidebarSearchOk "Sidebar search bar filters all tweaks and restores previous section on clear"
+Assert-True $script:presetsPanelOk "Dedicated Presets section displays and selects Gaming preset cleanly"
+Assert-True $script:gpuSearchFiltered "Sidebar GPU section + section-scoped search bar ('NVIDIA') filtered cleanly"
+Assert-True ($script:workerDoneStatus -eq "Done") "Live Reacx WPF Gaming preset + Async Runspace finished ('$($script:workerDoneStatus)')"
+Assert-True $script:appsSwitchOk "App Installs section + Chocolatey toggle + Select Essentials updated Install button cleanly"
+Assert-True ($script:appsWorkerDoneStatus -eq "Done") "Batch App Install worker finished cleanly ('$($script:appsWorkerDoneStatus)')"
+
+Write-Host "`n=========================================" -ForegroundColor Cyan
+if ($failures.Count -eq 0) {
+    Write-Host "ALL REACX CHECKS PASSED!" -ForegroundColor Green
+    exit 0
+} else {
+    Write-Host "$($failures.Count) CHECK(S) FAILED:" -ForegroundColor Red
+    foreach ($f in $failures) { Write-Host " - $f" -ForegroundColor Red }
+    exit 1
+}

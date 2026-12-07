@@ -1,0 +1,19 @@
+[build]
+  publish = "public"
+  edge_functions = "netlify/edge-functions"
+
+[[headers]]
+  for = "/reacx.ps1"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=300"
+
+[[redirects]]
+  from = "/win"
+  to = "/reacx.ps1"
+  status = 200
+
+[[redirects]]
+  from = "/ps"
+  to = "/reacx.ps1"
+  status = 200

@@ -1,0 +1,140 @@
+{
+  "tweakPresets": [
+    {
+      "id": "Gaming",
+      "name": "Competitive Gaming",
+      "description": "Low latency, max frame pacing, raw 1:1 mouse, MMCSS & zero background noise across your detected Windows version",
+      "tweaks": [
+        "perf_power_plan",
+        "perf_visual_fx",
+        "perf_startup_delay",
+        "perf_sysmain",
+        "perf_power_throttling",
+        "perf_transparency_off",
+        "priv_telemetry",
+        "priv_win78_ceip",
+        "priv_win78_gwx",
+        "priv_consumer_features",
+        "priv_advertising_id",
+        "priv_activity_history",
+        "priv_bing_search",
+        "priv_copilot_recall",
+        "priv_delivery_opt",
+        "ui_file_ext",
+        "ui_sticky_keys",
+        "ui_menu_delay",
+        "ui_end_task",
+        "ui_dark_mode",
+        "ui_lockscreen_tips",
+        "game_mouse_raw",
+        "game_keyboard_fast",
+        "game_gamemode",
+        "game_hags",
+        "game_gamedvr_off",
+        "game_mmcss",
+        "game_win32_priority",
+        "game_nvidia_telemetry",
+        "net_nagle_off",
+        "net_nic_power",
+        "debloat_services_manual",
+        "debloat_bg_apps",
+        "debloat_edge_bg",
+        "debloat_widgets_off",
+        "debloat_cortana_off"
+      ]
+    },
+    {
+      "id": "Recommended",
+      "name": "Standard Recommended",
+      "description": "Balanced clean Windows setup: privacy, manual services, Game Mode & core QoL without touching mouse curve or Nagle",
+      "tweaks": [
+        "perf_startup_delay",
+        "priv_telemetry",
+        "priv_win78_ceip",
+        "priv_win78_gwx",
+        "priv_consumer_features",
+        "priv_advertising_id",
+        "priv_activity_history",
+        "priv_bing_search",
+        "priv_copilot_recall",
+        "priv_delivery_opt",
+        "ui_file_ext",
+        "ui_sticky_keys",
+        "ui_end_task",
+        "ui_dark_mode",
+        "game_gamemode",
+        "game_hags",
+        "game_gamedvr_off",
+        "game_nvidia_telemetry",
+        "debloat_services_manual",
+        "debloat_bg_apps",
+        "debloat_edge_bg",
+        "debloat_widgets_off",
+        "debloat_cortana_off"
+      ]
+    },
+    {
+      "id": "Minimal",
+      "name": "Minimal / Safe",
+      "description": "Strictly safe privacy, Explorer QoL, and accessibility popup fixes only",
+      "tweaks": [
+        "priv_telemetry",
+        "priv_win78_ceip",
+        "priv_consumer_features",
+        "priv_advertising_id",
+        "priv_bing_search",
+        "ui_file_ext",
+        "ui_sticky_keys",
+        "debloat_edge_bg"
+      ]
+    }
+  ],
+  "appPresets": [
+    {
+      "id": "FreshGamingPC",
+      "name": "Fresh Gaming PC",
+      "apps": [
+        "steam",
+        "discord",
+        "vcredist_x64",
+        "vcredist_x86",
+        "directx",
+        "dotnet_8",
+        "hwinfo",
+        "rtss",
+        "7zip",
+        "brave"
+      ]
+    },
+    {
+      "id": "TunerBench",
+      "name": "Overclock & Benchmark Kit",
+      "apps": [
+        "afterburner",
+        "rtss",
+        "capframex",
+        "hwinfo",
+        "cpuz",
+        "gpuz",
+        "ddu",
+        "fancontrol",
+        "crystaldiskinfo"
+      ]
+    },
+    {
+      "id": "StreamerCreator",
+      "name": "Streamer Setup",
+      "apps": [
+        "steam",
+        "discord",
+        "obs",
+        "sharex",
+        "spotify",
+        "vlc",
+        "7zip",
+        "vcredist_x64",
+        "vcredist_x86"
+      ]
+    }
+  ]
+}

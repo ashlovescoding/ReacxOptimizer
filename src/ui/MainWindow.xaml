@@ -1,0 +1,467 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Reacx Optimizer v2.0.0"
+        Width="1260" Height="820"
+        MinWidth="1000" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B0E14"
+        Foreground="#E5E7EB"
+        FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="Button" x:Key="ReacxButton">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,7"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2A3750"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#22D3EE"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="ReacxPrimaryButton" BasedOn="{StaticResource ReacxButton}">
+            <Setter Property="Background" Value="#0891B2"/>
+            <Setter Property="BorderBrush" Value="#22D3EE"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#06B6D4"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="ReacxDangerButton" BasedOn="{StaticResource ReacxButton}">
+            <Setter Property="Background" Value="#7F1D1D"/>
+            <Setter Property="BorderBrush" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="#FEE2E2"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="SidebarNavButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="BorderThickness" Value="3,0,0,0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0,6,6,0" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#F3F4F6"/>
+                                <Setter TargetName="border" Property="Background" Value="#171E2C"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox" x:Key="ReacxSearchBox">
+            <Setter Property="Background" Value="#121722"/>
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="CaretBrush" Value="#22D3EE"/>
+            <Setter Property="BorderBrush" Value="#263147"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style TargetType="CheckBox" x:Key="ReacxCheckBox">
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="165"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP HEADER -->
+        <Border Grid.Row="0" Background="#121722" BorderBrush="#263147" BorderThickness="0,0,0,1" Padding="18,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#0891B2" CornerRadius="7" Width="34" Height="34" Margin="0,0,12,0">
+                        <TextBlock Text="R" FontSize="19" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="REACX" FontSize="17.5" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <TextBlock Text="OPTIMIZER" FontSize="17.5" FontWeight="Light" Foreground="#22D3EE" Margin="6,0,0,0"/>
+                            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="10,2,0,2" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtVersion" Text="v2.0.0" FontSize="10.5" Foreground="#94A3B8" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtHeaderOsMeta" Text="OS: Detecting... | Build: ... | Arch: ... | PS: ..." FontSize="11.5" Foreground="#94A3B8"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkDryRun" Content="Dry-Run Preview" Style="{StaticResource ReacxCheckBox}"
+                              Margin="0,0,14,0" Foreground="#FBBF24" FontWeight="SemiBold"/>
+                    <Border x:Name="BadgeAdmin" Background="#14532D" BorderBrush="#22C55E" BorderThickness="1" CornerRadius="5" Padding="9,4" Margin="0,0,10,0">
+                        <TextBlock x:Name="TxtAdminBadge" Text="ADMIN" FontSize="11" FontWeight="Bold" Foreground="#DCFCE7"/>
+                    </Border>
+                    <Button x:Name="BtnRefreshHud" Content="Refresh State" Style="{StaticResource ReacxButton}" Padding="10,5"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN BODY: LEFT SIDEBAR + WORKSPACE -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR -->
+            <Border Grid.Column="0" Background="#0F141F" BorderBrush="#263147" BorderThickness="0,0,1,0" Padding="8,12">
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="CATEGORIES" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="14,0,0,8"/>
+                        <Button x:Name="NavDashboard" Content="Dashboard / Presets" Style="{StaticResource SidebarNavButton}" Foreground="#22D3EE" BorderBrush="#22D3EE" Background="#171E2C"/>
+                        <Button x:Name="NavPerformance" Content="Performance" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavPrivacy" Content="Privacy &amp; Telemetry" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavUI" Content="UI &amp; Explorer" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavGaming" Content="Gaming" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavNetwork" Content="Network" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavDebloat" Content="Debloat &amp; Services" Style="{StaticResource SidebarNavButton}"/>
+                        <Button x:Name="NavMaintenance" Content="Maintenance &amp; Apps" Style="{StaticResource SidebarNavButton}"/>
+                    </StackPanel>
+
+                    <Border DockPanel.Dock="Bottom" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="7" Padding="11" Margin="6,0,6,2">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtSelectedTweakCount" Text="0 tweaks selected" FontSize="12" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="ChkRestorePoint" Content="Restore point first" IsChecked="True" Style="{StaticResource ReacxCheckBox}" FontSize="11.5" Margin="0,0,0,8"/>
+                            <Button x:Name="BtnApplyTweaks" Content="Apply Selected" Style="{StaticResource ReacxPrimaryButton}" Margin="0,0,0,6"/>
+                            <Button x:Name="BtnRevertTweaks" Content="Revert Selected" Style="{StaticResource ReacxButton}"/>
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- RIGHT WORKSPACE -->
+            <Grid Grid.Column="1" Margin="16,12,16,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- TOP SEARCH & FILTER BAR -->
+                <Border Grid.Row="0" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtSearchTweaks" Grid.Column="0" Style="{StaticResource ReacxSearchBox}" ToolTip="Search tweaks by name, category, or description"/>
+                        <CheckBox x:Name="ChkShowUnsupported" Grid.Column="1" Content="Show Unsupported OS Tweaks" Style="{StaticResource ReacxCheckBox}" Margin="12,0,12,0" VerticalAlignment="Center"/>
+                        <Button x:Name="BtnRestartExplorerQuick" Grid.Column="2" Content="Restart Explorer" Style="{StaticResource ReacxButton}" Padding="11,5"/>
+                    </Grid>
+                </Border>
+
+                <!-- VIEW 1: DASHBOARD / PRESETS -->
+                <ScrollViewer x:Name="PanelDashboard" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Visible">
+                    <StackPanel>
+                        <!-- Hardware & Gaming HUD -->
+                        <Border Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="System &amp; Gaming Telemetry" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,10"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudOs" Text="OS: Detecting..." FontSize="12" Foreground="#CBD5E1"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudCpu" Text="CPU: Detecting..." FontSize="12" Foreground="#CBD5E1"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudGpu" Text="GPU: Detecting..." FontSize="12" Foreground="#CBD5E1"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudRam" Text="RAM: ..." FontSize="12" Foreground="#CBD5E1"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudPower" Text="Power: ..." FontSize="12" Foreground="#22D3EE" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudGaming" Text="GameMode: ... | HAGS: ..." FontSize="12" Foreground="#A5B4FC"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,8,8">
+                                        <TextBlock x:Name="HudPing" Text="1.1.1.1 Ping: ..." FontSize="12" Foreground="#34D399"/>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#263147" BorderThickness="1" CornerRadius="5" Padding="10,6" Margin="0,0,0,8">
+                                        <TextBlock x:Name="HudTweakCounts" Text="Catalog: ..." FontSize="12" Foreground="#FBBF24"/>
+                                    </Border>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Presets Grid -->
+                        <Border Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Quick Optimization Presets" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,4"/>
+                                <TextBlock Text="Selects supported tweaks for your OS automatically. Review any category before clicking Apply Selected." FontSize="12" Foreground="#94A3B8" Margin="0,0,0,12"/>
+                                <UniformGrid Columns="3">
+                                    <Border Background="#171E2C" BorderBrush="#22D3EE" BorderThickness="1" CornerRadius="7" Padding="12" Margin="0,0,8,0">
+                                        <DockPanel>
+                                            <Button x:Name="BtnPresetGaming" DockPanel.Dock="Bottom" Content="Select Gaming Preset" Style="{StaticResource ReacxPrimaryButton}" Margin="0,10,0,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Gaming" FontSize="14" FontWeight="Bold" Foreground="#22D3EE"/>
+                                                <TextBlock Text="Power plan, raw 1:1 mouse, MMCSS, Game Mode, HAGS, Nagle &amp; low-noise privacy across your OS." FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#334155" BorderThickness="1" CornerRadius="7" Padding="12" Margin="4,0,4,0">
+                                        <DockPanel>
+                                            <Button x:Name="BtnPresetRecommended" DockPanel.Dock="Bottom" Content="Select Recommended" Style="{StaticResource ReacxButton}" Margin="0,10,0,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Recommended" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                <TextBlock Text="Balanced privacy, manual background services, Explorer QoL &amp; Game Mode without altering mouse or TCP." FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Background="#171E2C" BorderBrush="#334155" BorderThickness="1" CornerRadius="7" Padding="12" Margin="8,0,0,0">
+                                        <DockPanel>
+                                            <Button x:Name="BtnPresetMinimal" DockPanel.Dock="Bottom" Content="Select Minimal" Style="{StaticResource ReacxButton}" Margin="0,10,0,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Minimal" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                <TextBlock Text="Strictly low-risk telemetry, file extensions, Sticky Keys fix &amp; Edge background mode only." FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </UniformGrid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BtnPresetClearTweaks" Content="Clear Selection" Style="{StaticResource ReacxButton}" Margin="0,0,8,0"/>
+                                    <Button x:Name="BtnCreateRestoreNow" Content="Create System Restore Point" Style="{StaticResource ReacxButton}" Margin="0,0,8,0"/>
+                                    <Button x:Name="BtnExportProfile" Content="Export Config (.json)" Style="{StaticResource ReacxButton}" Margin="0,0,8,0"/>
+                                    <Button x:Name="BtnImportProfile" Content="Import Config (.json)" Style="{StaticResource ReacxButton}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Host & Backups Card -->
+                        <Border Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Web Launch &amp; Safety Backups" FontSize="14" FontWeight="Bold" Foreground="#F3F4F6" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TxtDataPaths" Text="Backups &amp; Logs: %LOCALAPPDATA%\Reacx" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="BtnOpenBackups" Content="Open Registry Backups" Style="{StaticResource ReacxButton}" Margin="0,0,8,0"/>
+                                    <Button x:Name="BtnOpenLogs" Content="Open Logs" Style="{StaticResource ReacxButton}" Margin="0,0,12,0"/>
+                                    <TextBox IsReadOnly="True" Background="#090C11" Foreground="#34D399" BorderBrush="#334155" BorderThickness="1"
+                                             FontFamily="Consolas" FontSize="12" Padding="8,5" Text="irm https://yourdomain.com | iex" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VIEW 2: DYNAMIC TWEAKS LIST (+ OPTIONAL DEBLOAT CHECKLIST) -->
+                <Grid x:Name="PanelTweaksView" Grid.Row="1" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="TxtCategoryHeading" Grid.Row="0" Text="Category" FontSize="15" FontWeight="Bold" Foreground="#22D3EE" Margin="2,0,0,8"/>
+                    <Border Grid.Row="1" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="6">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PnlTweaksList" Margin="6"/>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Safe AppX Bloatware Checklist (Shown in Debloat & Services on Win10/11) -->
+                    <Border x:Name="PnlAppxChecklistContainer" Grid.Row="2" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,10,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <StackPanel DockPanel.Dock="Left">
+                                    <TextBlock Text="Safe AppX Bloatware Removal Checklist (Win10 / Win11)" FontSize="13.5" FontWeight="Bold" Foreground="#22D3EE"/>
+                                    <TextBlock Text="Excludes Microsoft Store, Terminal, Calculator, Photos &amp; Xbox core dependencies." FontSize="11.5" Foreground="#94A3B8"/>
+                                </StackPanel>
+                                <Button x:Name="BtnRemoveSelectedBloat" DockPanel.Dock="Right" Content="Remove Checked Bloatware" Style="{StaticResource ReacxDangerButton}" Padding="12,6"/>
+                            </DockPanel>
+                            <ScrollViewer MaxHeight="145" VerticalScrollBarVisibility="Auto">
+                                <WrapPanel x:Name="PnlAppxChecklist"/>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- VIEW 3: MAINTENANCE, REPAIR, DNS, WINGET & UPDATES -->
+                <ScrollViewer x:Name="PanelMaintenance" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- System Maintenance -->
+                            <Border Grid.Column="0" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Text="System Maintenance &amp; Repair" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ChkCleanPrefetch" Content="Include Windows Prefetch" IsChecked="True" Style="{StaticResource ReacxCheckBox}" Margin="0,0,0,4"/>
+                                    <CheckBox x:Name="ChkCleanWuCache" Content="Include WU Download Cache" IsChecked="False" Style="{StaticResource ReacxCheckBox}" Margin="0,0,0,8"/>
+                                    <Button x:Name="BtnCleanCaches" Content="Clean Temp / Prefetch / Shader Caches" Style="{StaticResource ReacxPrimaryButton}" Margin="0,0,0,7"/>
+                                    <Button x:Name="BtnSfcScan" Content="Run SFC Scan (sfc /scannow)" Style="{StaticResource ReacxButton}" Margin="0,0,0,7"/>
+                                    <Button x:Name="BtnDismRepair" Content="Run DISM RestoreHealth (Win8+)" Style="{StaticResource ReacxButton}" Margin="0,0,0,7"/>
+                                    <Button x:Name="BtnNetworkReset" Content="Flush DNS + Reset Winsock / TCP" Style="{StaticResource ReacxButton}" Margin="0,0,0,7"/>
+                                    <Button x:Name="BtnRestartExplorerCfg" Content="Restart Windows Explorer" Style="{StaticResource ReacxButton}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- DNS & Updates -->
+                            <Border Grid.Column="1" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14" Margin="3,0,3,0">
+                                <StackPanel>
+                                    <TextBlock Text="DNS Switcher (Win7-11)" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,8"/>
+                                    <StackPanel x:Name="PnlDnsButtons" Margin="0,0,0,12"/>
+                                    <TextBlock Text="Windows Update Policies" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,8"/>
+                                    <Button x:Name="BtnWuSecurity" Content="Security Only (Defer Feature/Quality)" Style="{StaticResource ReacxButton}" Margin="0,0,0,6"/>
+                                    <Button x:Name="BtnWuPause7" Content="Pause Updates 7 Days" Style="{StaticResource ReacxButton}" Margin="0,0,0,6"/>
+                                    <Button x:Name="BtnWuDefault" Content="Restore Default WU Policy" Style="{StaticResource ReacxButton}" Margin="0,0,0,6"/>
+                                    <Button x:Name="BtnWuClearCache" Content="Clear WU Download Cache" Style="{StaticResource ReacxButton}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Features & Legacy Panels -->
+                            <Border Grid.Column="2" Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Windows Optional Features" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,8"/>
+                                    <StackPanel x:Name="PnlFeatureButtons" Margin="0,0,0,12"/>
+                                    <TextBlock Text="Legacy Control Panels" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,0,8"/>
+                                    <StackPanel x:Name="PnlLegacyButtons"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Winget App Installer (Win10/11 Gated) -->
+                        <Border Background="#121722" BorderBrush="#263147" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <StackPanel DockPanel.Dock="Left">
+                                        <TextBlock Text="Winget App Installer &amp; Upgrades (Win10 / Win11)" FontSize="14.5" FontWeight="Bold" Foreground="#22D3EE"/>
+                                        <TextBlock x:Name="TxtWingetGateNotice" Text="Select apps or bundles to install/upgrade silently via winget." FontSize="11.5" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <Button x:Name="BtnAppPresetGaming" Content="Fresh Gaming PC" Style="{StaticResource ReacxButton}" Margin="0,0,6,0" Padding="10,5"/>
+                                        <Button x:Name="BtnAppPresetTuner" Content="Bench Kit" Style="{StaticResource ReacxButton}" Margin="0,0,6,0" Padding="10,5"/>
+                                        <Button x:Name="BtnAppPresetStreamer" Content="Streamer" Style="{StaticResource ReacxButton}" Margin="0,0,6,0" Padding="10,5"/>
+                                        <Button x:Name="BtnAppPresetClear" Content="Clear" Style="{StaticResource ReacxButton}" Padding="10,5"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtSearchApps" Grid.Column="0" Style="{StaticResource ReacxSearchBox}"/>
+                                    <Button x:Name="BtnScanInstalledApps" Grid.Column="1" Content="Scan Installed" Style="{StaticResource ReacxButton}" Margin="8,0,0,0"/>
+                                </Grid>
+
+                                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+                                    <WrapPanel x:Name="PnlAppsGrid"/>
+                                </ScrollViewer>
+
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <Button x:Name="BtnInstallApps" Content="Install Selected" Style="{StaticResource ReacxPrimaryButton}" Margin="0,0,8,0"/>
+                                        <Button x:Name="BtnUpgradeAllApps" Content="winget upgrade --all" Style="{StaticResource ReacxButton}" Margin="0,0,8,0"/>
+                                        <Button x:Name="BtnUninstallApps" Content="Uninstall Selected" Style="{StaticResource ReacxDangerButton}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtSelectedAppCount" DockPanel.Dock="Right" Text="0 apps selected" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- BOTTOM LIVE CONSOLE & PROGRESS BAR -->
+        <Border Grid.Row="2" Background="#0F141F" BorderBrush="#263147" BorderThickness="0,1,0,0" Padding="14,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="ACTIVITY LOG" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <ProgressBar x:Name="PrgWorker" Grid.Column="1" Height="10" Minimum="0" Maximum="100" Value="0" Background="#171E2C" Foreground="#22D3EE" BorderBrush="#334155" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtBusyIndicator" Grid.Column="2" Text="Ready" FontSize="11.5" FontWeight="SemiBold" Foreground="#34D399" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnClearLog" Grid.Column="3" Content="Clear Log" Style="{StaticResource ReacxButton}" Padding="9,2" FontSize="11"/>
+                </Grid>
+                <TextBox x:Name="TxtLogConsole" Grid.Row="1"
+                         Background="#090C11" Foreground="#CBD5E1" BorderBrush="#1E293B" BorderThickness="1"
+                         FontFamily="Consolas" FontSize="11.5" IsReadOnly="True"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

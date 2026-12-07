@@ -1,0 +1,300 @@
+{
+  "categories": [
+    { "id": "GamingLaunchers", "title": "Gaming Launchers & Clients" },
+    { "id": "GamingTools", "title": "Gaming, Tuning & Hardware Tools" },
+    { "id": "Runtimes", "title": "Runtimes & Essentials" },
+    { "id": "CommsStreaming", "title": "Voice, Streaming & Media" },
+    { "id": "Browsers", "title": "Web Browsers" },
+    { "id": "Utilities", "title": "System Utilities" },
+    { "id": "DevTools", "title": "Developer Tools" }
+  ],
+  "apps": [
+    {
+      "id": "steam",
+      "name": "Steam",
+      "wingetId": "Valve.Steam",
+      "category": "GamingLaunchers",
+      "description": "Valve PC gaming storefront and client"
+    },
+    {
+      "id": "epic",
+      "name": "Epic Games Launcher",
+      "wingetId": "EpicGames.EpicGamesLauncher",
+      "category": "GamingLaunchers",
+      "description": "Epic Games storefront & Unreal launcher"
+    },
+    {
+      "id": "ea_app",
+      "name": "EA App",
+      "wingetId": "ElectronicArts.EADesktop",
+      "category": "GamingLaunchers",
+      "description": "Electronic Arts desktop game client"
+    },
+    {
+      "id": "ubisoft",
+      "name": "Ubisoft Connect",
+      "wingetId": "Ubisoft.Connect",
+      "category": "GamingLaunchers",
+      "description": "Ubisoft desktop game launcher"
+    },
+    {
+      "id": "gog_galaxy",
+      "name": "GOG GALAXY",
+      "wingetId": "GOG.Galaxy",
+      "category": "GamingLaunchers",
+      "description": "DRM-free game library & cross-launcher client"
+    },
+    {
+      "id": "playnite",
+      "name": "Playnite",
+      "wingetId": "Playnite.Playnite",
+      "category": "GamingLaunchers",
+      "description": "Lightweight open-source unified game launcher"
+    },
+    {
+      "id": "prism_launcher",
+      "name": "Prism Launcher",
+      "wingetId": "PrismLauncher.PrismLauncher",
+      "category": "GamingLaunchers",
+      "description": "Clean open-source Minecraft launcher with mod support"
+    },
+    {
+      "id": "modrinth",
+      "name": "Modrinth App",
+      "wingetId": "Modrinth.ModrinthApp",
+      "category": "GamingLaunchers",
+      "description": "Official Modrinth modded Minecraft launcher"
+    },
+    {
+      "id": "afterburner",
+      "name": "MSI Afterburner",
+      "wingetId": "Guru3D.Afterburner",
+      "category": "GamingTools",
+      "description": "GPU overclocking, fan curves, and OSD tuning"
+    },
+    {
+      "id": "rtss",
+      "name": "RivaTuner Statistics Server (RTSS)",
+      "wingetId": "Guru3D.RTSS",
+      "category": "GamingTools",
+      "description": "Ultra-low-latency framerate limiter & frametime OSD"
+    },
+    {
+      "id": "capframex",
+      "name": "CapFrameX",
+      "wingetId": "CXWorld.CapFrameX",
+      "category": "GamingTools",
+      "description": "Frametime, 1% low & benchmark capture analyzer"
+    },
+    {
+      "id": "hwinfo",
+      "name": "HWiNFO",
+      "wingetId": "REALiX.HWiNFO",
+      "category": "GamingTools",
+      "description": "Real-time CPU/GPU/VRM/RAM sensor & hardware monitor"
+    },
+    {
+      "id": "cpuz",
+      "name": "CPU-Z",
+      "wingetId": "CPUID.CPU-Z",
+      "category": "GamingTools",
+      "description": "CPU, motherboard, and memory timings inspector"
+    },
+    {
+      "id": "gpuz",
+      "name": "GPU-Z",
+      "wingetId": "TechPowerUp.GPU-Z",
+      "category": "GamingTools",
+      "description": "Graphics card specs, PCIe bus & VRAM sensor tool"
+    },
+    {
+      "id": "ddu",
+      "name": "Display Driver Uninstaller (DDU)",
+      "wingetId": "Wagnardsoft.DisplayDriverUninstaller",
+      "category": "GamingTools",
+      "description": "Cleanly wipe NVIDIA/AMD/Intel GPU drivers in Safe Mode"
+    },
+    {
+      "id": "fancontrol",
+      "name": "FanControl",
+      "wingetId": "Rem0o.FanControl",
+      "category": "GamingTools",
+      "description": "Lightweight customizable GPU/CPU/case fan curves"
+    },
+    {
+      "id": "process_lasso",
+      "name": "Process Lasso",
+      "wingetId": "BitSum.ProcessLasso",
+      "category": "GamingTools",
+      "description": "CPU affinity, ProBalance & power profile automation"
+    },
+    {
+      "id": "moonlight",
+      "name": "Moonlight Game Streaming",
+      "wingetId": "MoonlightGameStreamingProject.Moonlight",
+      "category": "GamingTools",
+      "description": "Low-latency Sunshine/GameStream client"
+    },
+    {
+      "id": "vcredist_x64",
+      "name": "Visual C++ 2015-2022 Redist (x64)",
+      "wingetId": "Microsoft.VCRedist.2015+.x64",
+      "category": "Runtimes",
+      "description": "Required by nearly all modern PC games (64-bit)"
+    },
+    {
+      "id": "vcredist_x86",
+      "name": "Visual C++ 2015-2022 Redist (x86)",
+      "wingetId": "Microsoft.VCRedist.2015+.x86",
+      "category": "Runtimes",
+      "description": "Required by 32-bit games, launchers & anti-cheats"
+    },
+    {
+      "id": "directx",
+      "name": "DirectX End-User Runtime",
+      "wingetId": "Microsoft.DirectX",
+      "category": "Runtimes",
+      "description": "Legacy DX9/DX10/DX11 runtime libraries for older titles"
+    },
+    {
+      "id": "dotnet_8",
+      "name": ".NET Desktop Runtime 8.0",
+      "wingetId": "Microsoft.DotNet.DesktopRuntime.8",
+      "category": "Runtimes",
+      "description": "Modern .NET runtime required by tools like FanControl"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "wingetId": "Discord.Discord",
+      "category": "CommsStreaming",
+      "description": "Voice, chat, and screen-sharing for gaming"
+    },
+    {
+      "id": "obs",
+      "name": "OBS Studio",
+      "wingetId": "OBSProject.OBSStudio",
+      "category": "CommsStreaming",
+      "description": "Free open-source gameplay recording & streaming"
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "wingetId": "Spotify.Spotify",
+      "category": "CommsStreaming",
+      "description": "Music streaming desktop client"
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "wingetId": "VideoLAN.VLC",
+      "category": "CommsStreaming",
+      "description": "Plays virtually any video or audio format"
+    },
+    {
+      "id": "sharex",
+      "name": "ShareX",
+      "wingetId": "ShareX.ShareX",
+      "category": "CommsStreaming",
+      "description": "Fast screenshot, GIF capture & screen recording tool"
+    },
+    {
+      "id": "brave",
+      "name": "Brave Browser",
+      "wingetId": "Brave.Brave",
+      "category": "Browsers",
+      "description": "Chromium browser with built-in ad & tracker blocking"
+    },
+    {
+      "id": "firefox",
+      "name": "Mozilla Firefox",
+      "wingetId": "Mozilla.Firefox",
+      "category": "Browsers",
+      "description": "Privacy-focused open-source web browser"
+    },
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "wingetId": "Google.Chrome",
+      "category": "Browsers",
+      "description": "Google web browser"
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "wingetId": "7zip.7zip",
+      "category": "Utilities",
+      "description": "Fast lightweight file archiver (.zip, .7z, .rar)"
+    },
+    {
+      "id": "everything",
+      "name": "Everything Search",
+      "wingetId": "voidtools.Everything",
+      "category": "Utilities",
+      "description": "Instant NTFS file search across all drives"
+    },
+    {
+      "id": "powertoys",
+      "name": "Microsoft PowerToys",
+      "wingetId": "Microsoft.PowerToys",
+      "category": "Utilities",
+      "description": "FancyZones, PowerToys Run, Color Picker & key remapping"
+    },
+    {
+      "id": "crystaldiskinfo",
+      "name": "CrystalDiskInfo",
+      "wingetId": "CrystalDewWorld.CrystalDiskInfo",
+      "category": "Utilities",
+      "description": "NVMe/SSD/HDD SMART health & temperature monitor"
+    },
+    {
+      "id": "autoruns",
+      "name": "Sysinternals Autoruns",
+      "wingetId": "Microsoft.Sysinternals.Autoruns",
+      "category": "Utilities",
+      "description": "Inspect and control every Windows startup entry"
+    },
+    {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "wingetId": "Tailscale.Tailscale",
+      "category": "Utilities",
+      "description": "Zero-config private WireGuard mesh VPN for LAN gaming"
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "wingetId": "Microsoft.VisualStudioCode",
+      "category": "DevTools",
+      "description": "Lightweight extensible code editor"
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "wingetId": "Git.Git",
+      "category": "DevTools",
+      "description": "Distributed version control CLI"
+    },
+    {
+      "id": "windows_terminal",
+      "name": "Windows Terminal",
+      "wingetId": "Microsoft.WindowsTerminal",
+      "category": "DevTools",
+      "description": "Modern GPU-accelerated multi-tab Windows terminal"
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "wingetId": "Notepad++.Notepad++",
+      "category": "DevTools",
+      "description": "Fast native config & text editor"
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js (LTS)",
+      "wingetId": "OpenJS.NodeJS.LTS",
+      "category": "DevTools",
+      "description": "JavaScript runtime for web/tooling development"
+    }
+  ]
+}

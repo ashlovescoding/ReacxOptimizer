@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(PowerShell|WindowsPowerShell|curl|Wget).*"
+        }
+      ],
+      "destination": "/reacx.ps1"
+    },
+    { "source": "/win", "destination": "/reacx.ps1" },
+    { "source": "/ps", "destination": "/reacx.ps1" }
+  ],
+  "headers": [
+    {
+      "source": "/reacx.ps1",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    }
+  ]
+}

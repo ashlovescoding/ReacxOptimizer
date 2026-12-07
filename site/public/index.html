@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reacx Optimizer — Dev Hub, Downloads &amp; All Versions</title>
+  <link rel="icon" href="./reacx.ico" type="image/x-icon" />
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --surface: #141419;
+      --card: #1b1b22;
+      --border: #2c2c36;
+      --red: #ef4444;
+      --red-dark: #dc2626;
+      --green: #34d399;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #220b0d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 40px 24px 72px; }
+    .hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 28px; }
+    .hero-logo {
+      width: 104px;
+      height: 104px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #111111;
+      object-fit: contain;
+      box-shadow: 0 12px 30px rgba(220, 38, 38, 0.2);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); font-weight: 800; line-height: 1.1; margin-bottom: 8px; }
+    h1 span { color: var(--red); }
+    h2 { font-size: 1.28rem; font-weight: 700; color: #fff; margin: 34px 0 14px; }
+    .lead { color: var(--muted); font-size: 1.03rem; max-width: 720px; }
+    .launch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    }
+    .launch-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; font-weight: 700; }
+    .cmd-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: #09090c;
+      border: 1px solid #262630;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    code#ps-cmd, code.inline-cmd {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      color: var(--green);
+      font-size: 0.98rem;
+      word-break: break-all;
+    }
+    code#ps-cmd { flex: 1; }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--red-dark);
+      color: #fff;
+      border: 1px solid var(--red);
+      border-radius: 7px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--red); }
+    .btn-dark {
+      background: var(--card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-dark:hover { border-color: var(--red); background: #262630; }
+    .actions-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .actions-row a.link { color: #fca5a5; text-decoration: none; }
+    .actions-row a.link:hover { text-decoration: underline; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h3 { color: var(--red); font-size: 1.04rem; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 0.91rem; }
+    .ver-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .ver-card.latest { border-color: var(--red); }
+    .ver-title { font-weight: 700; font-size: 1.05rem; color: #fff; }
+    .ver-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .ver-desc { color: var(--muted); font-size: 0.9rem; margin-top: 4px; max-width: 640px; }
+    .ver-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="hero">
+      <img class="hero-logo" src="./reacx-logo.png" alt="Reacx Logo" />
+      <div>
+        <span class="badge">Windows 7 / 8 / 8.1 / 10 / 11 &bull; Open Source Dev Site</span>
+        <h1>REAC<span>X</span> OPTIMIZER</h1>
+        <p class="lead">
+          Borderless dark-mode Windows PC optimizer, hardware &amp; disk-health dashboard, NVIDIA/AMD gaming tweaker,
+          and Winget + Chocolatey batch app installer.
+        </p>
+      </div>
+    </div>
+
+    <section class="launch-box">
+      <div class="launch-label">Launch Latest Version from Administrator PowerShell</div>
+      <div class="cmd-row">
+        <code id="ps-cmd">irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex</code>
+        <button class="btn" id="copy-btn" type="button">Copy Command</button>
+      </div>
+      <div class="actions-row">
+        <a class="btn" href="./Reacx.exe" download="Reacx.exe">Download Reacx.exe (v2.0.0)</a>
+        <a class="btn btn-dark" href="./reacx.ps1" download="reacx.ps1">Download reacx.ps1</a>
+        <a class="btn btn-dark" href="https://github.com/ashlovescoding/ReacxOptimizer" target="_blank" rel="noopener">GitHub Repository</a>
+        <a class="btn btn-dark" href="https://github.com/ashlovescoding/ReacxOptimizer/releases" target="_blank" rel="noopener">GitHub Releases</a>
+      </div>
+    </section>
+
+    <h2>What Reacx Does</h2>
+    <section class="grid">
+      <article class="card">
+        <h3>Home Specs &amp; Disk Health</h3>
+        <p>Live CPU, GPU VRAM &amp; driver, RAM DDR/speed, Motherboard, Display Hz, Active Power Plan, list of all Enabled Tweaks, and per-drive SMART / disk life %.</p>
+      </article>
+      <article class="card">
+        <h3>42 Reversible Tweaks</h3>
+        <p>OS-gated across Win7–Win11: Essential UI, Privacy &amp; Telemetry, MMCSS gaming priority, Game DVR off, Win32PrioritySeparation, Nagle off &amp; Presets.</p>
+      </article>
+      <article class="card">
+        <h3>NVIDIA &amp; AMD GPU Tuning</h3>
+        <p>PowerMizer, Dynamic P-State, AMD ULPS, PCIe MSI mode, MPO disable, shader cache cleaners, plus 1-click NVCleanstall, DDU, Afterburner, RTSS &amp; GPU-Z.</p>
+      </article>
+      <article class="card">
+        <h3>Winget + Chocolatey Apps</h3>
+        <p>Switch seamlessly between Winget (Win10/11) and Chocolatey (Win7–11), pick browsers, gaming launchers &amp; utilities, and batch install all at once.</p>
+      </article>
+    </section>
+
+    <h2>All App Versions</h2>
+    <section>
+      <div class="ver-card latest">
+        <div>
+          <div class="ver-title">v2.0.0 — Reacx Borderless Sidebar &amp; GPU Edition <span class="ver-tag">Latest</span></div>
+          <div class="ver-desc">
+            Full Hardware Specs &amp; Disk Health dashboard, Enabled Tweaks live feed, 3-stripe collapsible sidebar, global + section search,
+            dedicated Presets section, 42 tweaks incl. NVIDIA &amp; AMD GPU tuning, Winget + Chocolatey batch app installer, and native <code>Reacx.exe</code>.
+          </div>
+        </div>
+        <div class="ver-actions">
+          <a class="btn" href="./versions/v2.0.0/Reacx-v2.0.0.exe" download="Reacx-v2.0.0.exe">Reacx-v2.0.0.exe</a>
+          <a class="btn btn-dark" href="./versions/v2.0.0/reacx-v2.0.0.ps1" download="reacx-v2.0.0.ps1">reacx-v2.0.0.ps1</a>
+        </div>
+      </div>
+
+      <div class="ver-card">
+        <div>
+          <div class="ver-title">v1.0.0 — Classic Cyan Modular Edition</div>
+          <div class="ver-desc">
+            Initial Reacx Optimizer release featuring modular PowerShell engine, cyan dark WPF sidebar, 30+ Win7–Win11 tweaks,
+            AppX debloat list, Winget bundles, and CLI preset automation.
+          </div>
+        </div>
+        <div class="ver-actions">
+          <a class="btn btn-dark" href="./versions/v1.0.0/Reacx-v1.0.0.exe" download="Reacx-v1.0.0.exe">Reacx-v1.0.0.exe</a>
+          <a class="btn btn-dark" href="./versions/v1.0.0/reacx-v1.0.0.ps1" download="reacx-v1.0.0.ps1">reacx-v1.0.0.ps1</a>
+        </div>
+      </div>
+    </section>
+
+    <h2>Developer &amp; Build Setup</h2>
+    <section class="launch-box">
+      <div class="launch-label">Clone, Build EXE &amp; Run Automated WPF Verification</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <code class="inline-cmd">git clone https://github.com/ashlovescoding/ReacxOptimizer.git</code>
+        <code class="inline-cmd">powershell -ExecutionPolicy Bypass -File .\build.ps1</code>
+        <code class="inline-cmd">powershell -ExecutionPolicy Bypass -STA -File .\tests\Test-Reacx.ps1</code>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const cleanBase = window.location.href.split(/[?#]/)[0].replace(/\/index\.html$/i, "").replace(/\/$/, "");
+    const cmdEl = document.getElementById("ps-cmd");
+    const copyBtn = document.getElementById("copy-btn");
+    const isGitHubPages = window.location.hostname.toLowerCase().endsWith(".github.io");
+    const cmdText = isGitHubPages ? `irm ${cleanBase}/reacx.ps1 | iex` : `irm ${cleanBase} | iex`;
+    cmdEl.textContent = cmdText;
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cmdText);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy Command"; }, 1800);
+      } catch {
+        copyBtn.textContent = "Copy Failed";
+      }
+    });
+  </script>
+</body>
+</html>
