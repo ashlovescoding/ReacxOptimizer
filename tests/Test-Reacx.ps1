@@ -205,6 +205,7 @@ $script:sidebarSearchOk = $false
 $script:presetsPanelOk = $false
 $script:gpuSearchFiltered = $false
 $script:appsSwitchOk = $false
+$script:darkScrollbarOk = $false
 $script:win7TweaksTabOk = $false
 $script:win7DriversOrderOk = $false
 $script:win7DriversTabOk = $false
@@ -235,6 +236,27 @@ Start-ReacxGui -OnWindowLoaded {
     $topGap  = $pt.Y - $wr.Top
     $leftGap = $pt.X - $wr.Left
     $script:noWhiteTopBarOk = ($topGap -eq 0 -and $leftGap -eq 0)
+
+    $qVis = New-Object System.Collections.Queue
+    $qVis.Enqueue($w)
+    $foundDarkBar = $false
+    while ($qVis.Count -gt 0) {
+        $cur = $qVis.Dequeue()
+        if ($cur -is [System.Windows.Controls.Primitives.ScrollBar] -and $cur.Orientation -eq "Vertical") {
+            if ($cur.OverridesDefaultStyle -and $cur.Width -le 10 -and ($cur.Background -is [System.Windows.Media.SolidColorBrush])) {
+                $col = $cur.Background.Color
+                if ($col.R -le 20 -and $col.G -le 20 -and $col.B -le 20) {
+                    $foundDarkBar = $true
+                    break
+                }
+            }
+        }
+        $cc = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($cur)
+        for ($vi = 0; $vi -lt $cc; $vi++) {
+            $qVis.Enqueue([System.Windows.Media.VisualTreeHelper]::GetChild($cur, $vi))
+        }
+    }
+    $script:darkScrollbarOk = $foundDarkBar
 
     $script:smTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:smTimer.Interval = [TimeSpan]::FromMilliseconds(220)
@@ -343,6 +365,7 @@ Start-ReacxGui -OnWindowLoaded {
 
 Assert-True $script:reacxIconOk "Window.Icon and Header Mark populated from embedded Reacx PNGs (no oversized Home logo)"
 Assert-True $script:noWhiteTopBarOk "Borderless WindowChrome has NonClientTopGap=0 and NonClientLeftGap=0 (zero white bar)"
+Assert-True $script:darkScrollbarOk "Custom black/dark ScrollBar style applied across ScrollViewers (replaces system white bar)"
 Assert-True $script:homeStartOk "App starts cleanly on the Home screen section"
 Assert-True $script:homeDashboardOk "Home dashboard shows full CPU/GPU/RAM/Board/OS specs, enabled tweaks list & disk health drives"
 Assert-True $script:hamburgerToggleOk "3-stripes button toggles sidebar collapsed/expanded cleanly"
