@@ -2515,6 +2515,40 @@ $script:ReacxXaml = @'
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style TargetType="TextBox" x:Key="RoundedSearchBox">
+            <Setter Property="Background" Value="#121216"/>
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="BorderBrush" Value="#2C2C36"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="15"
+                                Padding="{TemplateBinding Padding}">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4B4B5C"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#EF4444"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#16161D"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border x:Name="RootWindowBorder" BorderBrush="#262630" BorderThickness="1" Background="#121216">
@@ -2576,12 +2610,15 @@ $script:ReacxXaml = @'
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <!-- Sidebar Search Bar -->
-                        <Border Background="#16161C" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="6,4" Margin="4,0,4,10">
+                        <Border x:Name="BdrSidebarSearch" Background="#16161C" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="16" Padding="10,4" Margin="4,0,4,10">
                             <DockPanel>
+                                <Path DockPanel.Dock="Left" Width="12" Height="12" Stretch="Uniform" Stroke="#6B7280" StrokeThickness="1.7"
+                                      Margin="0,0,7,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                      Data="M 5,1 A 4,4 0 1 0 5,9 A 4,4 0 1 0 5,1 M 8,8 L 12,12"/>
                                 <Button x:Name="BtnClearSidebarSearch" DockPanel.Dock="Right" Content="x" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0" Foreground="#9CA3AF" FontSize="11" Cursor="Hand" ToolTip="Clear search"/>
                                 <Grid>
-                                    <TextBox x:Name="TxtSidebarSearch" Background="Transparent" Foreground="#F3F4F6" BorderThickness="0" Padding="4,3" FontSize="12" VerticalContentAlignment="Center"/>
-                                    <TextBlock x:Name="TxtSidebarSearchHint" Text="Search tweaks &amp; apps..." Foreground="#6B7280" FontSize="11.5" Margin="6,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <TextBox x:Name="TxtSidebarSearch" Background="Transparent" Foreground="#F3F4F6" BorderThickness="0" FocusVisualStyle="{x:Null}" Padding="2,3" FontSize="12" VerticalContentAlignment="Center"/>
+                                    <TextBlock x:Name="TxtSidebarSearchHint" Text="Search tweaks &amp; apps..." Foreground="#6B7280" FontSize="11.5" Margin="4,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                 </Grid>
                             </DockPanel>
                         </Border>
@@ -2834,8 +2871,7 @@ $script:ReacxXaml = @'
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtSearchScopeLabel" Text="Search section:" FontSize="11.5" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox x:Name="TxtSectionSearch" Width="250" Height="30" Background="#121216" Foreground="#F3F4F6"
-                                         BorderBrush="#2C2C36" BorderThickness="1" Padding="9,5" FontSize="12" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtSectionSearch" Width="250" Height="30" Style="{StaticResource RoundedSearchBox}"/>
                                 <Button x:Name="BtnClearSearch" Content="Clear" Style="{StaticResource DarkBtn}" Margin="6,0,0,0" Padding="10,5"/>
                             </StackPanel>
                         </Grid>
@@ -2925,8 +2961,7 @@ $script:ReacxXaml = @'
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Search Apps:" FontSize="11.5" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox x:Name="TxtAppSearch" Width="230" Height="30" Background="#121216" Foreground="#F3F4F6"
-                                         BorderBrush="#2C2C36" BorderThickness="1" Padding="9,5" FontSize="12" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtAppSearch" Width="230" Height="30" Style="{StaticResource RoundedSearchBox}"/>
                                 <Button x:Name="BtnClearAppSearch" Content="Clear" Style="{StaticResource DarkBtn}" Margin="6,0,0,0" Padding="10,5"/>
                             </StackPanel>
                         </Grid>
@@ -3246,7 +3281,7 @@ function Start-ReacxGui {
     $names = @(
         "RootWindowBorder", "RootWindowGrid",
         "WindowHeaderBar", "BtnToggleSidebar", "SidebarColumn", "LeftSidebarBorder",
-        "TxtSidebarSearch", "TxtSidebarSearchHint", "BtnClearSidebarSearch",
+        "BdrSidebarSearch", "TxtSidebarSearch", "TxtSidebarSearchHint", "BtnClearSidebarSearch",
         "ImgHeaderMark", "BdrAdmin", "TxtAdminBadge", "TxtHeaderOs",
         "BtnWinMin", "BtnWinMax", "RectMaxIcon", "BtnWinClose",
         "NavHome", "NavPresets", "NavEssential", "NavPrivacy", "NavGaming", "NavGpu", "NavApps", "NavWin7", "NavDebloat", "NavConfig", "NavUpdates", "NavWin7Drivers",
@@ -3781,6 +3816,8 @@ function Start-ReacxGui {
     $ctrl.BtnRefreshHomeSpecs.Add_Click({ & $refreshHomeHardware; $ctrl.TxtStatus.Text = "Specs & drives refreshed" })
     $ctrl.BtnRefreshDrives.Add_Click({    & $refreshHomeHardware; $ctrl.TxtStatus.Text = "Drives refreshed" })
 
+    $ctrl.TxtSidebarSearch.Add_GotFocus({  $ctrl.BdrSidebarSearch.BorderBrush = "#EF4444" })
+    $ctrl.TxtSidebarSearch.Add_LostFocus({ $ctrl.BdrSidebarSearch.BorderBrush = "#2C2C36" })
     $ctrl.TxtSidebarSearch.Add_TextChanged({
         $q = "$($ctrl.TxtSidebarSearch.Text)".Trim()
         $ctrl.TxtSidebarSearchHint.Visibility = if ("$($ctrl.TxtSidebarSearch.Text)".Length -gt 0) { "Collapsed" } else { "Visible" }

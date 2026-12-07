@@ -271,6 +271,7 @@ Start-ReacxGui -OnWindowLoaded {
         }
     }
     $script:darkScrollbarOk = $foundDarkBar
+    $script:roundedSearchOk = ($c.BdrSidebarSearch.CornerRadius.TopLeft -ge 14 -and $null -ne $c.TxtSectionSearch.Style -and $null -ne $c.TxtAppSearch.Style)
 
     $script:smTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:smTimer.Interval = [TimeSpan]::FromMilliseconds(220)
@@ -380,6 +381,7 @@ Start-ReacxGui -OnWindowLoaded {
 Assert-True $script:reacxIconOk "Window.Icon and Header Mark populated from embedded Reacx PNGs (no oversized Home logo)"
 Assert-True $script:noWhiteTopBarOk "Borderless WindowChrome has NonClientTopGap=0 and NonClientLeftGap=0 (zero white bar)"
 Assert-True $script:darkScrollbarOk "Custom black/dark ScrollBar style applied across ScrollViewers (replaces system white bar)"
+Assert-True $script:roundedSearchOk "Sidebar & section search bars use rounded pill geometry (CornerRadius >= 14)"
 Assert-True $script:homeStartOk "App starts cleanly on the Home screen section"
 Assert-True $script:homeDashboardOk "Home dashboard shows full CPU/GPU/RAM/Board/OS specs, enabled tweaks list & disk health drives"
 Assert-True $script:hamburgerToggleOk "3-stripes button toggles sidebar collapsed/expanded cleanly"
