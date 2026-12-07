@@ -100,7 +100,7 @@ $cat = Get-ReacxTweaksCatalog
 $ids = @($cat | ForEach-Object { $_.Id })
 Assert-True (($ids | Select-Object -Unique).Count -eq $ids.Count -and $ids.Count -ge 40) "Unique tweak IDs ($($ids.Count) tweaks)"
 
-$validCats = @("EssentialUI", "PrivacyTelemetry", "GamingNetworkServices", "GpuTweaks")
+$validCats = @("EssentialUI", "PrivacyTelemetry", "GamingNetworkServices", "GpuTweaks", "Win7Tweaks")
 $validRisk = @("Safe", "Moderate", "Advanced")
 $validOs   = @("Win7", "Win8", "Win81", "Win10", "Win11")
 foreach ($t in $cat) {
@@ -110,10 +110,18 @@ foreach ($t in $cat) {
     Assert-True (($t.Check -is [scriptblock]) -and ($t.Apply -is [scriptblock]) -and ($t.Revert -is [scriptblock])) "Tweak '$($t.Id)' has Check/Apply/Revert"
 }
 
+$w7Tweaks = @($cat | Where-Object { $_.Category -eq "Win7Tweaks" })
+Assert-True ($w7Tweaks.Count -ge 8) "Win7Tweaks section loaded $($w7Tweaks.Count) Windows 7-only tweaks"
+foreach ($wt in $w7Tweaks) {
+    Assert-True ($wt.SupportedOS.Count -eq 1 -and $wt.SupportedOS[0] -eq "Win7") "Win7 tweak '$($wt.Id)' strictly OS-gated to Win7"
+}
+
 $appsCat = Get-ReacxAppsCatalog
-Assert-True ($appsCat.Count -ge 25) "Apps catalog loaded $($appsCat.Count) apps"
+Assert-True ($appsCat.Count -ge 35) "Apps catalog loaded $($appsCat.Count) apps (incl. .NET & Emulators)"
 $chocoApps = @($appsCat | Where-Object { $_.ChocoId })
-Assert-True ($chocoApps.Count -ge 20) "Apps catalog includes $($chocoApps.Count) Chocolatey packages"
+Assert-True ($chocoApps.Count -ge 35) "Apps catalog includes $($chocoApps.Count) Chocolatey packages"
+$w7PackApps = @($appsCat | Where-Object { $_.Win7Pack })
+Assert-True ($w7PackApps.Count -ge 15) "Windows 7 & .NET hub includes $($w7PackApps.Count) .NET/Browser/Steam/Emulator apps"
 
 $hwSpecs = Get-ReacxHardwareSpecs
 Assert-True ($hwSpecs.CpuText.Length -gt 4 -and $hwSpecs.GpuText.Length -gt 4 -and $hwSpecs.RamText.Length -gt 4) "Get-ReacxHardwareSpecs populated CPU/GPU/RAM/Board/Display/OS"
@@ -150,8 +158,10 @@ $script:sidebarSearchOk = $false
 $script:presetsPanelOk = $false
 $script:gpuSearchFiltered = $false
 $script:appsSwitchOk = $false
+$script:win7SectionOk = $false
 $script:workerDoneStatus = ""
 $script:appsWorkerDoneStatus = ""
+$script:win7WorkerDoneStatus = ""
 
 Start-ReacxGui -OnWindowLoaded {
     param($w, $c)
@@ -224,9 +234,26 @@ Start-ReacxGui -OnWindowLoaded {
             } elseif ($script:smStep -ge 30) {
                 $script:smTimer.Stop(); $script:smWin.Close()
             }
-        } else {
+        } elseif ($script:smPhase -eq "Apps") {
             if ($script:smStep -ge 2 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
                 $script:appsWorkerDoneStatus = $script:smCtrl.TxtStatus.Text
+                $script:smPhase = "Win7"
+                $script:smStep = 0
+                $script:smCtrl.NavWin7.IsChecked = $true
+                $script:smCtrl.BtnWin7SelectEmus.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $w7BtnTxt = [string]$script:smCtrl.BtnInstallWin7Apps.Content
+                $script:win7SectionOk = (
+                    $script:smCtrl.PanelWin7.Visibility -eq "Visible" -and
+                    $script:smCtrl.PnlWin7Tweaks.Children.Count -ge 8 -and
+                    $w7BtnTxt -match 'Install Selected \([4-9]\)'
+                )
+                $script:smCtrl.BtnInstallWin7Apps.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+            } elseif ($script:smStep -ge 30) {
+                $script:smTimer.Stop(); $script:smWin.Close()
+            }
+        } else {
+            if ($script:smStep -ge 2 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
+                $script:win7WorkerDoneStatus = $script:smCtrl.TxtStatus.Text
                 $script:smTimer.Stop(); $script:smWin.Close()
             } elseif ($script:smStep -ge 30) {
                 $script:smTimer.Stop(); $script:smWin.Close()
@@ -247,6 +274,8 @@ Assert-True $script:gpuSearchFiltered "Sidebar GPU section + section-scoped sear
 Assert-True ($script:workerDoneStatus -eq "Done") "Live Reacx WPF Gaming preset + Async Runspace finished ('$($script:workerDoneStatus)')"
 Assert-True $script:appsSwitchOk "App Installs section + Chocolatey toggle + Select Essentials updated Install button cleanly"
 Assert-True ($script:appsWorkerDoneStatus -eq "Done") "Batch App Install worker finished cleanly ('$($script:appsWorkerDoneStatus)')"
+Assert-True $script:win7SectionOk "Windows 7 & .NET hub shows Win7 tweaks, .NET/browsers/Steam/emulators & Emulators pack select"
+Assert-True ($script:win7WorkerDoneStatus -eq "Done") "Windows 7 & .NET hub batch installer worker finished cleanly ('$($script:win7WorkerDoneStatus)')"
 
 Write-Host "`n=========================================" -ForegroundColor Cyan
 if ($failures.Count -eq 0) {
