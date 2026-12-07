@@ -51,7 +51,7 @@ $sbIex = [scriptblock]::Create($rawText)
 $sbOut = (& $sbIex -NoGui -DryRun -SkipElevation -SkipRestorePoint -Preset Gaming 2>&1 | Out-String)
 Assert-True ($LASTEXITCODE -eq 0 -and ($sbOut -notmatch 'ParserError|\[ERR\]')) "Simulated HTTP irm | iex payload executed cleanly"
 
-Assert-True (-not ($rawText -match '\[ordered\]@|\[PSCustomObject\]@|\s-(in|notin)\s|\$PSScriptRoot')) "PS 2.0-5.1 compatibility syntax clean"
+Assert-True (-not ($rawText -match '\[ordered\]@|\[PSCustomObject\]@|\s-(in|notin)\s|\$PSScriptRoot|CaretBrush=')) "PS 2.0-5.1 & .NET 3.5 XAML compatibility syntax clean"
 Assert-True (-not ($rawText -match '(?i)crimson')) "Zero 'Crimson' references remain in dist\reacx.ps1"
 $indexHtml = [System.IO.File]::ReadAllText((Join-Path $repoRoot "site\public\index.html"), [System.Text.Encoding]::UTF8)
 Assert-True (-not ($indexHtml -match '(?i)crimson')) "Zero 'Crimson' references remain in site\public\index.html"
@@ -76,6 +76,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $assocIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($distExe)
 Assert-True ($null -ne $assocIcon -and $assocIcon.Width -gt 0) "dist\Reacx.exe has embedded Win32 app icon ($($assocIcon.Width)x$($assocIcon.Height))"
 if ($assocIcon) { $assocIcon.Dispose() }
+$win7Exe = Join-Path $repoRoot "dist\Reacx-Win7-Net35.exe"
+if (Test-Path -LiteralPath $win7Exe) {
+    $w7Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($win7Exe)
+    Assert-True ($null -ne $w7Icon -and $w7Icon.Width -gt 0) "dist\Reacx-Win7-Net35.exe (.NET 3.5) compiled with app icon ($($w7Icon.Width)x$($w7Icon.Height))"
+    if ($w7Icon) { $w7Icon.Dispose() }
+}
 
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$script:ReacxXaml)))
 Assert-True ($null -ne $win -and $win.Title -eq "Reacx") "Reacx XAML loaded cleanly with Title='Reacx'"

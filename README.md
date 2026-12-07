@@ -20,12 +20,16 @@
 ## Quick Launch
 
 ### 1. Run the Standalone Windows Executable (`Reacx.exe`)
-Download **`Reacx.exe`** from [Releases](https://github.com/ashlovescoding/ReacxOptimizer/releases/latest) or directly from [`dist/Reacx.exe`](dist/Reacx.exe) / [the GitHub Pages site](https://ashlovescoding.github.io/ReacxOptimizer/Reacx.exe) and double-click it (prompts once for UAC Administrator with zero flashing PowerShell window).
+Download **`Reacx.exe`** from [Releases](https://github.com/ashlovescoding/ReacxOptimizer/releases/latest) or [the GitHub Pages site](https://ashlovescoding.github.io/ReacxOptimizer/Reacx.exe) and double-click it (prompts once for UAC Administrator with zero flashing PowerShell window).
+- **Windows 8 / 8.1 / 10 / 11 (or Win7 with .NET 4.x):** [`Reacx.exe`](dist/Reacx.exe)
+- **Stock Windows 7 SP1 (.NET 3.5 / no .NET 4.x):** [`Reacx-Win7-Net35.exe`](dist/Reacx-Win7-Net35.exe)
 
 ### 2. One-Line Launch from Administrator PowerShell
+On **Windows 8 / 8.1 / 10 / 11** (PowerShell 3.0+):
 ```powershell
 irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex
 ```
+On **stock Windows 7 SP1 (PowerShell 2.0)**, download `reacx.ps1` or `Reacx-Win7-Net35.exe` directly from [Releases](https://github.com/ashlovescoding/ReacxOptimizer/releases/latest) and run locally (`powershell -ExecutionPolicy Bypass -File .\reacx.ps1`), as PS 2.0 lacks `irm` and defaults .NET 3.5 to TLS 1.0.
 
 ---
 
@@ -57,7 +61,7 @@ Reacx inspects your PC's live configuration and gives you safe, reversible contr
 
 | Version | Edition | Highlights | EXE | PowerShell Script |
 | :--- | :--- | :--- | :--- | :--- |
-| **v2.0.0** *(Latest)* | **Reacx Borderless Sidebar + GPU** | Home Specs & Disk Health, Enabled Tweaks list, 3-stripe collapsible sidebar, Presets tab, 42 tweaks + NVIDIA/AMD GPU tuning, Winget + Chocolatey batch App Installs, native `Reacx.exe` | [`Reacx.exe`](dist/Reacx.exe) / [`Reacx-v2.0.0.exe`](versions/v2.0.0/Reacx-v2.0.0.exe) | [`reacx.ps1`](dist/reacx.ps1) / [`reacx-v2.0.0.ps1`](versions/v2.0.0/reacx-v2.0.0.ps1) |
+| **v2.0.0** *(Latest)* | **Reacx Borderless Sidebar + GPU** | Home Specs & Disk Health, Enabled Tweaks list, 3-stripe collapsible sidebar, Presets tab, 42 tweaks + NVIDIA/AMD GPU tuning, Winget + Chocolatey batch App Installs, native EXEs | [`Reacx.exe`](dist/Reacx.exe) / [`Win7 .NET 3.5`](dist/Reacx-Win7-Net35.exe) | [`reacx.ps1`](dist/reacx.ps1) / [`reacx-v2.0.0.ps1`](versions/v2.0.0/reacx-v2.0.0.ps1) |
 | **v1.0.0** | **Classic Modular Cyan Edition** | Initial Win7–Win11 modular release (`src\Reacx.ps1`), cyan WPF dashboard, 30+ tweaks, AppX debloat, Winget bundles & CLI presets | [`Reacx-v1.0.0.exe`](versions/v1.0.0/Reacx-v1.0.0.exe) | [`reacx-v1.0.0.ps1`](versions/v1.0.0/reacx-v1.0.0.ps1) |
 
 Checksums for the latest binaries are recorded in [`dist/reacx.sha256`](dist/reacx.sha256).

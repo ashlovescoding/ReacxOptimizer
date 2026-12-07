@@ -93,7 +93,12 @@ namespace ReacxApp
                     if (resStream == null) return 2;
                     using (FileStream fs = new FileStream(ps1Path, FileMode.Create, FileAccess.Write))
                     {
-                        resStream.CopyTo(fs);
+                        byte[] buf = new byte[65536];
+                        int bytesRead;
+                        while ((bytesRead = resStream.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            fs.Write(buf, 0, bytesRead);
+                        }
                     }
                 }
 

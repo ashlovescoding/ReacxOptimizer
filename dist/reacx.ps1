@@ -276,8 +276,9 @@ $prelude
     `$script:ReacxState.IsAdmin = Test-ReacxAdmin
     Start-ReacxGui
 } finally {
-    if (`$PSCommandPath -and (Test-Path -LiteralPath `$PSCommandPath)) {
-        Remove-Item -LiteralPath `$PSCommandPath -Force -ErrorAction SilentlyContinue
+    $selfScript = $MyInvocation.MyCommand.Path
+    if ($selfScript -and (Test-Path -LiteralPath $selfScript)) {
+        Remove-Item -LiteralPath $selfScript -Force -ErrorAction SilentlyContinue
     }
 }
 "@
@@ -2272,7 +2273,7 @@ $script:ReacxXaml = @'
                             <DockPanel>
                                 <Button x:Name="BtnClearSidebarSearch" DockPanel.Dock="Right" Content="x" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0" Foreground="#9CA3AF" FontSize="11" Cursor="Hand" ToolTip="Clear search"/>
                                 <Grid>
-                                    <TextBox x:Name="TxtSidebarSearch" Background="Transparent" Foreground="#F3F4F6" CaretBrush="#EF4444" BorderThickness="0" Padding="4,3" FontSize="12" VerticalContentAlignment="Center"/>
+                                    <TextBox x:Name="TxtSidebarSearch" Background="Transparent" Foreground="#F3F4F6" BorderThickness="0" Padding="4,3" FontSize="12" VerticalContentAlignment="Center"/>
                                     <TextBlock x:Name="TxtSidebarSearchHint" Text="Search tweaks &amp; apps..." Foreground="#6B7280" FontSize="11.5" Margin="6,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                 </Grid>
                             </DockPanel>
@@ -2524,7 +2525,7 @@ $script:ReacxXaml = @'
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtSearchScopeLabel" Text="Search section:" FontSize="11.5" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox x:Name="TxtSectionSearch" Width="250" Height="30" Background="#121216" Foreground="#F3F4F6" CaretBrush="#EF4444"
+                                <TextBox x:Name="TxtSectionSearch" Width="250" Height="30" Background="#121216" Foreground="#F3F4F6"
                                          BorderBrush="#2C2C36" BorderThickness="1" Padding="9,5" FontSize="12" VerticalContentAlignment="Center"/>
                                 <Button x:Name="BtnClearSearch" Content="Clear" Style="{StaticResource DarkBtn}" Margin="6,0,0,0" Padding="10,5"/>
                             </StackPanel>
@@ -2615,7 +2616,7 @@ $script:ReacxXaml = @'
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Search Apps:" FontSize="11.5" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox x:Name="TxtAppSearch" Width="230" Height="30" Background="#121216" Foreground="#F3F4F6" CaretBrush="#EF4444"
+                                <TextBox x:Name="TxtAppSearch" Width="230" Height="30" Background="#121216" Foreground="#F3F4F6"
                                          BorderBrush="#2C2C36" BorderThickness="1" Padding="9,5" FontSize="12" VerticalContentAlignment="Center"/>
                                 <Button x:Name="BtnClearAppSearch" Content="Clear" Style="{StaticResource DarkBtn}" Margin="6,0,0,0" Padding="10,5"/>
                             </StackPanel>
@@ -2859,9 +2860,21 @@ function Start-ReacxGui {
     $ctrl.TxtHeaderOs.Text = "$($osInfo.ProductName)$verTag | Build $($osInfo.Build) | $($osInfo.Architecture) | PS $($osInfo.PSVersion)"
     $ctrl.TxtDetectedGpu.Text = "Detected GPU: $($gpuInfo.NamesText)"
 
-    # Borderless Window Drag, Double-Click Maximize & Taskbar-Safe Bounds
-    $window.MaxHeight = [System.Windows.SystemParameters]::MaximizedPrimaryScreenHeight
-    $window.MaxWidth  = [System.Windows.SystemParameters]::MaximizedPrimaryScreenWidth
+    # CaretBrush is .NET 4.0+ only; apply at runtime so .NET 3.5 (stock Win7) loads XAML cleanly
+    try {
+        foreach ($tb in @($ctrl.TxtSidebarSearch, $ctrl.TxtSectionSearch, $ctrl.TxtAppSearch)) {
+            if ($tb -and $tb.PSObject.Properties["CaretBrush"]) { $tb.CaretBrush = "#EF4444" }
+        }
+    } catch {}
+
+    # Borderless Window Drag, Double-Click Maximize & Taskbar-Safe Bounds (.NET 3.5 WorkArea fallback)
+    try {
+        $window.MaxHeight = [System.Windows.SystemParameters]::MaximizedPrimaryScreenHeight
+        $window.MaxWidth  = [System.Windows.SystemParameters]::MaximizedPrimaryScreenWidth
+    } catch {
+        $window.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height
+        $window.MaxWidth  = [System.Windows.SystemParameters]::WorkArea.Width
+    }
     $toggleMax = {
         if ($window.WindowState -eq "Maximized") { $window.WindowState = "Normal" } else { $window.WindowState = "Maximized" }
     }

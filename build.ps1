@@ -84,6 +84,24 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $distExe)) {
 }
 
 Copy-Item -LiteralPath $distExe -Destination $siteExe -Force
+
+# Also build optional .NET 3.5 EXE for stock Windows 7 setups without .NET 4.x installed
+$csc35Exe = @(
+    "$env:WINDIR\Microsoft.NET\Framework64\v3.5\csc.exe",
+    "$env:WINDIR\Microsoft.NET\Framework\v3.5\csc.exe"
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+$win7Exe = Join-Path $distDir "Reacx-Win7-Net35.exe"
+if ($csc35Exe) {
+    $csc35Args = @(
+        "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+",
+        "/out:$win7Exe", "/win32icon:$icoPath", "/resource:$distPs1,Reacx.reacx.ps1", "$launcherCs"
+    )
+    & $csc35Exe @csc35Args 2>&1 | Out-Null
+    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $win7Exe)) {
+        Copy-Item -LiteralPath $win7Exe -Destination (Join-Path $sitePublicDir "Reacx-Win7-Net35.exe") -Force
+    }
+}
+
 foreach ($assetCopy in @("reacx-logo.png", "reacx-mark.png", "reacx.ico")) {
     $srcA = Join-Path $assetsRoot $assetCopy
     if (Test-Path -LiteralPath $srcA) {
@@ -97,6 +115,9 @@ $v2Dir = Join-Path $versionsRoot "v2.0.0"
 if (-not (Test-Path -LiteralPath $v2Dir)) { New-Item -ItemType Directory -Path $v2Dir -Force | Out-Null }
 Copy-Item -LiteralPath $distPs1 -Destination (Join-Path $v2Dir "reacx-v2.0.0.ps1") -Force
 Copy-Item -LiteralPath $distExe -Destination (Join-Path $v2Dir "Reacx-v2.0.0.exe") -Force
+if (Test-Path -LiteralPath $win7Exe) {
+    Copy-Item -LiteralPath $win7Exe -Destination (Join-Path $v2Dir "Reacx-v2.0.0-Win7-Net35.exe") -Force
+}
 
 $siteVersionsRoot = Join-Path $sitePublicDir "versions"
 foreach ($verDir in (Get-ChildItem -LiteralPath $versionsRoot -Directory -ErrorAction SilentlyContinue)) {
