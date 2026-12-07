@@ -3228,25 +3228,29 @@ function Start-ReacxGui {
     $hasWinget = Test-ReacxWingetExists
     $hasChoco  = Test-ReacxChocoExists
     $wingetGpuButtons = @($ctrl.BtnNvCleanstall, $ctrl.BtnNvInspector, $ctrl.BtnAmdOcat, $ctrl.BtnAmdUxtu, $ctrl.BtnGpuDdu, $ctrl.BtnGpuAfterburner, $ctrl.BtnGpuRtss, $ctrl.BtnGpuZ, $ctrl.BtnGpuCapFrameX)
+    if (-not $hasWinget -or $isWin7Ed) {
+        $ctrl.OptPkgWinget.IsEnabled = $false
+        $ctrl.OptPkgWinget.Visibility = if ($isWin7Ed) { "Collapsed" } else { "Visible" }
+        $ctrl.OptPkgWinget.ToolTip = if ($isWin7Ed) { "Windows 7 Edition uses Chocolatey App Installs" } else { "winget.exe requires Windows 10 or 11" }
+        $ctrl.OptPkgChoco.IsChecked = $true
+    } else {
+        $ctrl.OptPkgWinget.IsChecked = $true
+    }
     if (-not $hasWinget) {
         $ctrl.BtnWingetUpgradeAll.IsEnabled = $false
-        $ctrl.OptPkgWinget.IsEnabled = $false
-        $ctrl.OptPkgWinget.ToolTip = "winget.exe requires Windows 10 or 11"
-        $ctrl.OptPkgChoco.IsChecked = $true
         $ctrl.TxtGpuWingetHint.Text = "Winget unavailable on $($osInfo.OsKey)"
         foreach ($gb in $wingetGpuButtons) { $gb.IsEnabled = $false; $gb.ToolTip = "Requires Windows 10/11 with winget.exe" }
     } else {
-        $ctrl.OptPkgWinget.IsChecked = $true
         $ctrl.TxtGpuWingetHint.Text = "Winget Ready (Silent GPU Tool Installs)"
     }
 
     if ($osInfo.OsKey -eq "Win7") {
         $ctrl.TxtWin7Banner.Text = "Windows 7 SP1 Detected: All 8 Windows 7-exclusive tweaks below are active."
-        $ctrl.TxtWin7DriversBanner.Text = "Windows 7 SP1 Detected: Chocolatey-only Graphics, Audio, Chipset, .NET, Browsers, Steam & Emulators."
+        $ctrl.TxtWin7DriversBanner.Text = "Windows 7 SP1 Detected: Chocolatey App Installs & Drivers (Graphics, Audio, Chipset, .NET, Browsers, Steam & Emulators)."
         $ctrl.TxtWin7TweakBadge.Text = "Active on Windows 7"
     } else {
-        $ctrl.TxtWin7Banner.Text = "Running on $($osInfo.OsKey): Windows 7-only tweaks are OS-Restricted here. Use Win7 Drivers & Apps for .NET, Emulators & Drivers."
-        $ctrl.TxtWin7DriversBanner.Text = "Running on $($osInfo.OsKey): Uses Chocolatey exclusively for Win7 compatibility (Drivers, .NET, Browsers, Steam & Emulators)."
+        $ctrl.TxtWin7Banner.Text = "Running on $($osInfo.OsKey): Windows 7-only tweaks are OS-Restricted here. Use Win7 Drivers & Apps for Chocolatey App Installs & Drivers."
+        $ctrl.TxtWin7DriversBanner.Text = "Running on $($osInfo.OsKey): Chocolatey App Installs & Drivers for Win7 (Drivers, .NET, Browsers, Steam & Emulators)."
         $ctrl.TxtWin7TweakBadge.Text = "OS-Restricted on $($osInfo.OsKey)"
         $ctrl.BtnWin7RunTweaks.IsEnabled = $false
         $ctrl.BtnWin7UndoTweaks.IsEnabled = $false

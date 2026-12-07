@@ -30,7 +30,7 @@ Download from [Releases](https://github.com/ashlovescoding/ReacxOptimizer/releas
 ```powershell
 irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex
 ```
-- **Windows 7 Edition (Windows 7 Tweaks + Chocolatey-only Graphics/Audio Drivers, .NET, Browsers, Steam & Emulators):**
+- **Windows 7 Edition (Win7 Tweaks + Chocolatey App Installs, Drivers, .NET, Browsers, Steam & Emulators):**
 ```powershell
 irm https://ashlovescoding.github.io/ReacxOptimizer/reacx-win7.ps1 | iex
 ```
@@ -55,7 +55,7 @@ Reacx inspects your PC's live configuration and gives you safe, reversible contr
   - **Privacy & Telemetry**: Disable telemetry services/policies (`DiagTrack`), CEIP scheduled tasks, consumer/suggested apps, Advertising ID, Tailored Experiences, Activity History, Bing Start search, Copilot/Recall policies, Widgets, Lock Screen tips, and Win7/8 upgrade nags.
   - **Gaming & Network**: Raw 1:1 mouse input, Game Mode, disable Game DVR, HAGS (Win10 2004+), MMCSS Gaming priority (`GPU Priority = 8`), `Win32PrioritySeparation = 26`, per-NIC Nagle off (`TCPNoDelay` + `TcpAckFrequency`), Delivery Optimization P2P off, safe background services to Manual, and SysMain/Superfetch toggle.
   - **NVIDIA & AMD GPU**: Disable NVIDIA Telemetry & tasks, PowerMizer Prefer Max Performance, Dynamic P-State off, Ansel off, AMD ULPS off, AMD Crash Defender telemetry off, PCIe MSI Mode across GPUs, Disable DWM Multi-Plane Overlay (MPO), shader cache cleaners, plus quick installs for **NVCleanstall**, **NVIDIA Profile Inspector**, **AMD OCAT**, **Universal x86 Tuning Utility**, **DDU**, **MSI Afterburner**, **RTSS**, **GPU-Z**, and **CapFrameX**.
-  - **Dedicated Windows 7 Edition (`reacx-win7.ps1` / `Reacx-Win7-Net35.exe`)**: Keeps **Windows 7-only tweaks** (Aero Glass off, TLS 1.2 Strong Crypto, EOS/GWX popup removal, Gadgets off, HomeGroup/WMC off, ReadyBoost off, Classic Zero-Animation & USB Selective Suspend off) strictly separated from the Windows 10/11 build, plus a dedicated **Win7 Drivers & Apps** section under **Windows Updates** using **Chocolatey exclusively** for Graphics/Audio/Chipset/SDIO drivers, NVIDIA/AMD/Intel/Realtek legacy driver portals, **.NET 4.8 / 6 / 8 / VC++ AIO / DirectX**, Win7 browsers (**Supermium**, **Firefox ESR**, **Pale Moon**), **Steam**, and Emulators (**RetroArch**, **PPSSPP**, **Dolphin**, **PCSX2**, **mGBA**, **Snes9x**).
+  - **Dedicated Windows 7 Edition (`reacx-win7.ps1` / `Reacx-Win7-Net35.exe`)**: Keeps **Windows 7-only tweaks** (Aero Glass off, TLS 1.2 Strong Crypto, EOS/GWX popup removal, Gadgets off, HomeGroup/WMC off, ReadyBoost off, Classic Zero-Animation & USB Selective Suspend off) strictly separated from the Windows 10/11 build, and switches app/driver installs to **Chocolatey App Installs** including a dedicated **Win7 Drivers & Apps** section under **Windows Updates** (Graphics/Audio/Chipset/SDIO drivers, NVIDIA/AMD/Intel/Realtek legacy driver portals, **.NET 4.8 / 6 / 8 / VC++ AIO / DirectX**, Win7 browsers **Supermium / Firefox ESR / Pale Moon**, **Steam**, and Emulators **RetroArch / PPSSPP / Dolphin / PCSX2 / mGBA / Snes9x**).
 - **Winget + Chocolatey Batch App Installs**:
   - Switch between **Winget (Win10/11)** and **Chocolatey (Win7–11)**, bootstrap Chocolatey with one click if missing, select multiple apps across **Browsers**, **Gaming & Voice**, **GPU & Monitoring**, **Utilities & Dev**, and **Media & Security**, and click **Install Selected Apps** to install them all sequentially in the background.
 - **Debloat, Startup, Config & Windows Updates**:
