@@ -167,15 +167,22 @@
     </div>
 
     <section class="launch-box">
-      <div class="launch-label">Launch Latest Version from Administrator PowerShell</div>
+      <div class="launch-label">Windows 8 / 8.1 / 10 / 11 — Standard Edition (No Win7 Tweaks)</div>
       <div class="cmd-row">
         <code id="ps-cmd">irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex</code>
         <button class="btn" id="copy-btn" type="button">Copy Command</button>
       </div>
+      <div class="launch-label" style="margin-top:16px;">Windows 7 Edition — Win7 Tweaks + Chocolatey-Only Drivers, .NET, Browsers, Steam &amp; Emulators</div>
+      <div class="cmd-row">
+        <code id="ps-cmd-win7" class="inline-cmd" style="flex:1;">irm https://ashlovescoding.github.io/ReacxOptimizer/reacx-win7.ps1 | iex</code>
+        <button class="btn btn-dark" id="copy-win7-btn" type="button">Copy Win7 Command</button>
+      </div>
       <div class="actions-row">
-        <a class="btn" href="./Reacx.exe" download="Reacx.exe">Download Reacx.exe (Win8–11 / .NET 4+)</a>
+        <a class="btn" href="./Reacx.exe" download="Reacx.exe">Reacx.exe (Win8–11)</a>
         <a class="btn btn-dark" href="./Reacx-Win7-Net35.exe" download="Reacx-Win7-Net35.exe">Reacx-Win7-Net35.exe (Stock Win7)</a>
+        <a class="btn btn-dark" href="./Reacx-Win7.exe" download="Reacx-Win7.exe">Reacx-Win7.exe (.NET 4+)</a>
         <a class="btn btn-dark" href="./reacx.ps1" download="reacx.ps1">reacx.ps1</a>
+        <a class="btn btn-dark" href="./reacx-win7.ps1" download="reacx-win7.ps1">reacx-win7.ps1</a>
         <a class="btn btn-dark" href="https://github.com/ashlovescoding/ReacxOptimizer" target="_blank" rel="noopener">GitHub Repo</a>
         <a class="btn btn-dark" href="https://github.com/ashlovescoding/ReacxOptimizer/releases" target="_blank" rel="noopener">Releases</a>
       </div>
@@ -188,16 +195,16 @@
         <p>Live CPU, GPU VRAM &amp; driver, RAM DDR/speed, Motherboard, Display Hz, Active Power Plan, list of all Enabled Tweaks, and per-drive SMART / disk life %.</p>
       </article>
       <article class="card">
-        <h3>50 Reversible Tweaks &amp; Win7 Hub</h3>
-        <p>OS-gated across Win7–Win11 plus a dedicated Windows 7 &amp; .NET Hub with Aero/TLS 1.2/EOS/ReadyBoost Win7 tweaks, .NET 4.8/6, VC++, Supermium, Steam &amp; Emulators.</p>
+        <h3>Clean Win8–11 &amp; Separate Win7 Build</h3>
+        <p>Standard <code>reacx.ps1</code> keeps Windows 10/11 clutter-free, while <code>reacx-win7.ps1</code> adds dedicated Win7 Tweaks (Aero/TLS 1.2/EOS/ReadyBoost) &amp; Win7 Drivers.</p>
       </article>
       <article class="card">
-        <h3>NVIDIA &amp; AMD GPU Tuning</h3>
-        <p>PowerMizer, Dynamic P-State, AMD ULPS, PCIe MSI mode, MPO disable, shader cache cleaners, plus 1-click NVCleanstall, DDU, Afterburner, RTSS &amp; GPU-Z.</p>
+        <h3>NVIDIA, AMD &amp; Win7 Drivers</h3>
+        <p>PowerMizer, Dynamic P-State, AMD ULPS, PCIe MSI mode &amp; MPO disable, plus Win7 Chocolatey-only Graphics, Realtek Audio, Intel Chipset, SDIO &amp; legacy links.</p>
       </article>
       <article class="card">
         <h3>Winget + Chocolatey Apps</h3>
-        <p>42 curated apps across .NET runtimes, Browsers, Steam, RetroArch/PPSSPP/Dolphin/PCSX2 emulators, GPU tools &amp; utilities — install all at once.</p>
+        <p>40+ curated apps (<code>.NET</code>, Supermium, Steam, RetroArch/PPSSPP/Dolphin/PCSX2, GPU tools &amp; utilities) — Win7 section uses Chocolatey exclusively.</p>
       </article>
     </section>
 
@@ -215,6 +222,7 @@
           <a class="btn" href="./versions/v2.0.0/Reacx-v2.0.0.exe" download="Reacx-v2.0.0.exe">Reacx-v2.0.0.exe</a>
           <a class="btn btn-dark" href="./versions/v2.0.0/Reacx-v2.0.0-Win7-Net35.exe" download="Reacx-v2.0.0-Win7-Net35.exe">Win7 .NET 3.5 EXE</a>
           <a class="btn btn-dark" href="./versions/v2.0.0/reacx-v2.0.0.ps1" download="reacx-v2.0.0.ps1">reacx-v2.0.0.ps1</a>
+          <a class="btn btn-dark" href="./versions/v2.0.0/reacx-v2.0.0-win7.ps1" download="reacx-v2.0.0-win7.ps1">reacx-v2.0.0-win7.ps1</a>
         </div>
       </div>
 
@@ -247,20 +255,28 @@
   <script>
     const cleanBase = window.location.href.split(/[?#]/)[0].replace(/\/index\.html$/i, "").replace(/\/$/, "");
     const cmdEl = document.getElementById("ps-cmd");
+    const cmdWin7El = document.getElementById("ps-cmd-win7");
     const copyBtn = document.getElementById("copy-btn");
+    const copyWin7Btn = document.getElementById("copy-win7-btn");
     const isGitHubPages = window.location.hostname.toLowerCase().endsWith(".github.io");
     const cmdText = isGitHubPages ? `irm ${cleanBase}/reacx.ps1 | iex` : `irm ${cleanBase} | iex`;
+    const cmdWin7Text = isGitHubPages ? `irm ${cleanBase}/reacx-win7.ps1 | iex` : `irm ${cleanBase}/reacx-win7.ps1 | iex`;
     cmdEl.textContent = cmdText;
+    cmdWin7El.textContent = cmdWin7Text;
 
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(cmdText);
-        copyBtn.textContent = "Copied!";
-        setTimeout(() => { copyBtn.textContent = "Copy Command"; }, 1800);
-      } catch {
-        copyBtn.textContent = "Copy Failed";
-      }
-    });
+    function wireCopy(btn, label, text) {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = label; }, 1800);
+        } catch {
+          btn.textContent = "Copy Failed";
+        }
+      });
+    }
+    wireCopy(copyBtn, "Copy Command", cmdText);
+    wireCopy(copyWin7Btn, "Copy Win7 Command", cmdWin7Text);
   </script>
 </body>
 </html>

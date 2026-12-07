@@ -1,13 +1,19 @@
 # Automated Verification Suite for Reacx (Sidebar + No White Bar + Custom Logos + Batch Apps + EXE)
 $ErrorActionPreference = "Stop"
 
-$repoRoot = Split-Path -Path $PSScriptRoot -Parent
-$distPs1  = Join-Path $repoRoot "dist\reacx.ps1"
-$sitePs1  = Join-Path $repoRoot "site\public\reacx.ps1"
-$distExe  = Join-Path $repoRoot "dist\Reacx.exe"
-$siteExe  = Join-Path $repoRoot "site\public\Reacx.exe"
-$hashFile = Join-Path $repoRoot "dist\reacx.sha256"
-$failures = New-Object System.Collections.ArrayList
+$repoRoot     = Split-Path -Path $PSScriptRoot -Parent
+$distPs1      = Join-Path $repoRoot "dist\reacx.ps1"
+$sitePs1      = Join-Path $repoRoot "site\public\reacx.ps1"
+$distWin7Ps1  = Join-Path $repoRoot "dist\reacx-win7.ps1"
+$siteWin7Ps1  = Join-Path $repoRoot "site\public\reacx-win7.ps1"
+$distExe      = Join-Path $repoRoot "dist\Reacx.exe"
+$siteExe      = Join-Path $repoRoot "site\public\Reacx.exe"
+$distWin7Exe  = Join-Path $repoRoot "dist\Reacx-Win7.exe"
+$siteWin7Exe  = Join-Path $repoRoot "site\public\Reacx-Win7.exe"
+$win735Exe    = Join-Path $repoRoot "dist\Reacx-Win7-Net35.exe"
+$siteWin735   = Join-Path $repoRoot "site\public\Reacx-Win7-Net35.exe"
+$hashFile     = Join-Path $repoRoot "dist\reacx.sha256"
+$failures     = New-Object System.Collections.ArrayList
 
 function Assert-True {
     param([bool]$Condition, [string]$Message)
@@ -25,38 +31,66 @@ Assert-True ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) "build.ps1 succeed
 
 Assert-True (Test-Path -LiteralPath $distPs1) "dist\reacx.ps1 exists"
 Assert-True (Test-Path -LiteralPath $sitePs1) "site\public\reacx.ps1 exists"
+Assert-True (Test-Path -LiteralPath $distWin7Ps1) "dist\reacx-win7.ps1 exists"
+Assert-True (Test-Path -LiteralPath $siteWin7Ps1) "site\public\reacx-win7.ps1 exists"
 Assert-True (Test-Path -LiteralPath $distExe) "dist\Reacx.exe exists"
 Assert-True (Test-Path -LiteralPath $siteExe) "site\public\Reacx.exe exists"
+Assert-True (Test-Path -LiteralPath $distWin7Exe) "dist\Reacx-Win7.exe exists"
+Assert-True (Test-Path -LiteralPath $siteWin7Exe) "site\public\Reacx-Win7.exe exists"
 Assert-True ((Get-FileHash $distPs1 -Algorithm SHA256).Hash -eq (Get-FileHash $sitePs1 -Algorithm SHA256).Hash) "dist\reacx.ps1 SHA256 matches site\public\reacx.ps1"
+Assert-True ((Get-FileHash $distWin7Ps1 -Algorithm SHA256).Hash -eq (Get-FileHash $siteWin7Ps1 -Algorithm SHA256).Hash) "dist\reacx-win7.ps1 SHA256 matches site\public\reacx-win7.ps1"
 Assert-True ((Get-FileHash $distExe -Algorithm SHA256).Hash -eq (Get-FileHash $siteExe -Algorithm SHA256).Hash) "dist\Reacx.exe SHA256 matches site\public\Reacx.exe"
+Assert-True ((Get-FileHash $distWin7Exe -Algorithm SHA256).Hash -eq (Get-FileHash $siteWin7Exe -Algorithm SHA256).Hash) "dist\Reacx-Win7.exe SHA256 matches site\public\Reacx-Win7.exe"
 $hashTxt = [System.IO.File]::ReadAllText($hashFile, [System.Text.Encoding]::UTF8)
-Assert-True (($hashTxt -match (Get-FileHash $distPs1 -Algorithm SHA256).Hash) -and ($hashTxt -match (Get-FileHash $distExe -Algorithm SHA256).Hash)) "dist\reacx.sha256 matches PS1 and EXE"
+Assert-True (($hashTxt -match (Get-FileHash $distPs1 -Algorithm SHA256).Hash) -and ($hashTxt -match (Get-FileHash $distWin7Ps1 -Algorithm SHA256).Hash) -and ($hashTxt -match (Get-FileHash $distExe -Algorithm SHA256).Hash) -and ($hashTxt -match (Get-FileHash $distWin7Exe -Algorithm SHA256).Hash)) "dist\reacx.sha256 matches Standard + Win7 PS1s and EXEs"
 
-$tokens = $null; $errors = $null
-[void][System.Management.Automation.Language.Parser]::ParseFile($distPs1, [ref]$tokens, [ref]$errors)
-Assert-True ($errors.Count -eq 0) "AST parse clean for dist\reacx.ps1"
+foreach ($psItem in @(
+    @{ Name = "dist\reacx.ps1"; Path = $distPs1 },
+    @{ Name = "dist\reacx-win7.ps1"; Path = $distWin7Ps1 }
+)) {
+    $tokens = $null; $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($psItem.Path, [ref]$tokens, [ref]$errors)
+    Assert-True ($errors.Count -eq 0) "AST parse clean for $($psItem.Name)"
 
-$ps1Bytes = [System.IO.File]::ReadAllBytes($distPs1)
-$hasBom = ($ps1Bytes.Length -ge 3 -and $ps1Bytes[0] -eq 0xEF -and $ps1Bytes[1] -eq 0xBB -and $ps1Bytes[2] -eq 0xBF)
-Assert-True (-not $hasBom) "dist\reacx.ps1 has no UTF-8 BOM (safe for irm | iex)"
+    $bytes = [System.IO.File]::ReadAllBytes($psItem.Path)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    Assert-True (-not $hasBom) "$($psItem.Name) has no UTF-8 BOM (safe for irm | iex)"
 
-$rawText = [System.IO.File]::ReadAllText($distPs1, [System.Text.Encoding]::GetEncoding(1252))
-$iexErrs = $null
-[void][System.Management.Automation.Language.Parser]::ParseInput($rawText, [ref]$null, [ref]$iexErrs)
-Assert-True ($iexErrs.Count -eq 0) "Latin-1 HTTP irm | iex ParseInput clean (0 errors)"
-Assert-True (-not ($rawText -match '[^\x00-\x7F]')) "dist\reacx.ps1 is 100% 7-bit ASCII (zero encoding drift over HTTP)"
+    $l1Text = [System.IO.File]::ReadAllText($psItem.Path, [System.Text.Encoding]::GetEncoding(1252))
+    $iexErrs = $null
+    [void][System.Management.Automation.Language.Parser]::ParseInput($l1Text, [ref]$null, [ref]$iexErrs)
+    Assert-True ($iexErrs.Count -eq 0) "Latin-1 HTTP irm | iex ParseInput clean for $($psItem.Name) (0 errors)"
+    Assert-True (-not ($l1Text -match '[^\x00-\x7F]')) "$($psItem.Name) is 100% 7-bit ASCII"
 
-# Execute simulated irm | iex payload cleanly in-process via ScriptBlock + Invoke-Expression
-$sbIex = [scriptblock]::Create($rawText)
-$sbOut = (& $sbIex -NoGui -DryRun -SkipElevation -SkipRestorePoint -Preset Gaming 2>&1 | Out-String)
-Assert-True ($LASTEXITCODE -eq 0 -and ($sbOut -notmatch 'ParserError|\[ERR\]')) "Simulated HTTP irm | iex payload executed cleanly"
+    $sbIex = [scriptblock]::Create($l1Text)
+    $sbOut = (& $sbIex -NoGui -DryRun -SkipElevation -SkipRestorePoint -Preset Gaming 2>&1 | Out-String)
+    Assert-True ($LASTEXITCODE -eq 0 -and ($sbOut -notmatch 'ParserError|\[ERR\]')) "Simulated HTTP irm | iex payload executed cleanly for $($psItem.Name)"
+}
+
+$stdRawText = [System.IO.File]::ReadAllText($distPs1, [System.Text.Encoding]::GetEncoding(1252))
+$rawText    = [System.IO.File]::ReadAllText($distWin7Ps1, [System.Text.Encoding]::GetEncoding(1252))
 
 Assert-True (-not ($rawText -match '\[ordered\]@|\[PSCustomObject\]@|\s-(in|notin)\s|\$PSScriptRoot|CaretBrush=')) "PS 2.0-5.1 & .NET 3.5 XAML compatibility syntax clean"
-Assert-True (-not ($rawText -match '(?i)crimson')) "Zero 'Crimson' references remain in dist\reacx.ps1"
+Assert-True (-not ($rawText -match 'OptWin7Winget')) "Win7 section uses Chocolatey ONLY (zero OptWin7Winget present)"
+Assert-True (-not ($stdRawText -match '(?i)crimson') -and -not ($rawText -match '(?i)crimson')) "Zero 'Crimson' references remain in PS1 outputs"
 $indexHtml = [System.IO.File]::ReadAllText((Join-Path $repoRoot "site\public\index.html"), [System.Text.Encoding]::UTF8)
 Assert-True (-not ($indexHtml -match '(?i)crimson')) "Zero 'Crimson' references remain in site\public\index.html"
 
-Write-Host "`n=== 2. Embedded Logos, EXE Icon, XAML Controls & Reacx.exe Test ===" -ForegroundColor Cyan
+Write-Host "`n=== 2. Standard Edition Win7-Removal Check, Logos, Icons & XAML Controls ===" -ForegroundColor Cyan
+$stdHarnessCode = $stdRawText -replace '(?s)# ==============================================================================\r?\n# SECTION 7: ENTRYPOINT.*$', ''
+. ([scriptblock]::Create($stdHarnessCode))
+$stdCat = Get-ReacxTweaksCatalog
+$stdW7Tweaks = @($stdCat | Where-Object { $_.Category -eq "Win7Tweaks" })
+Assert-True ($stdW7Tweaks.Count -eq 0) "Standard Win10/11 edition (dist\reacx.ps1) contains ZERO Win7Tweaks ($($stdW7Tweaks.Count))"
+
+$script:stdWin7NavHidden = $false
+Start-ReacxGui -OnWindowLoaded {
+    param($w, $c)
+    $script:stdWin7NavHidden = ($c.NavWin7.Visibility -eq "Collapsed" -and $c.NavWin7Drivers.Visibility -eq "Collapsed")
+    $w.Close()
+}
+Assert-True $script:stdWin7NavHidden "Standard Win10/11 GUI hides both NavWin7 & NavWin7Drivers in sidebar"
+
 $harnessCode = $rawText -replace '(?s)# ==============================================================================\r?\n# SECTION 7: ENTRYPOINT.*$', ''
 . ([scriptblock]::Create($harnessCode))
 
@@ -76,9 +110,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $assocIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($distExe)
 Assert-True ($null -ne $assocIcon -and $assocIcon.Width -gt 0) "dist\Reacx.exe has embedded Win32 app icon ($($assocIcon.Width)x$($assocIcon.Height))"
 if ($assocIcon) { $assocIcon.Dispose() }
-$win7Exe = Join-Path $repoRoot "dist\Reacx-Win7-Net35.exe"
-if (Test-Path -LiteralPath $win7Exe) {
-    $w7Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($win7Exe)
+$win7Exe = $distWin7Exe
+$w7Icon4 = [System.Drawing.Icon]::ExtractAssociatedIcon($win7Exe)
+Assert-True ($null -ne $w7Icon4 -and $w7Icon4.Width -gt 0) "dist\Reacx-Win7.exe compiled with app icon ($($w7Icon4.Width)x$($w7Icon4.Height))"
+if ($w7Icon4) { $w7Icon4.Dispose() }
+if (Test-Path -LiteralPath $win735Exe) {
+    $w7Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($win735Exe)
     Assert-True ($null -ne $w7Icon -and $w7Icon.Width -gt 0) "dist\Reacx-Win7-Net35.exe (.NET 3.5) compiled with app icon ($($w7Icon.Width)x$($w7Icon.Height))"
     if ($w7Icon) { $w7Icon.Dispose() }
 }
@@ -121,16 +158,26 @@ Assert-True ($appsCat.Count -ge 35) "Apps catalog loaded $($appsCat.Count) apps 
 $chocoApps = @($appsCat | Where-Object { $_.ChocoId })
 Assert-True ($chocoApps.Count -ge 35) "Apps catalog includes $($chocoApps.Count) Chocolatey packages"
 $w7PackApps = @($appsCat | Where-Object { $_.Win7Pack })
-Assert-True ($w7PackApps.Count -ge 15) "Windows 7 & .NET hub includes $($w7PackApps.Count) .NET/Browser/Steam/Emulator apps"
+Assert-True ($w7PackApps.Count -ge 15) "Win7 Edition includes $($w7PackApps.Count) .NET/Browser/Steam/Emulator apps"
+
+$w7DriversCat = Get-ReacxWin7DriversCatalog
+Assert-True ($w7DriversCat.Count -ge 9) "Win7 Drivers catalog loaded $($w7DriversCat.Count) Graphics/Audio/Chipset/SDIO Chocolatey packages"
+$w7DrvIds = @($w7DriversCat | ForEach-Object { $_.Id })
+Assert-True (($w7DrvIds -contains "drv_nv_win7") -and ($w7DrvIds -contains "drv_realtek_audio") -and ($w7DrvIds -contains "drv_intel_chipset") -and ($w7DrvIds -contains "drv_sdio")) "Win7 Drivers include NVIDIA, Realtek Audio, Intel Chipset & SDIO"
+Assert-True ((@($w7DriversCat | Where-Object { -not $_.ChocoId }).Count) -eq 0) "Every Win7 driver package has a valid Chocolatey ID"
 
 $hwSpecs = Get-ReacxHardwareSpecs
 Assert-True ($hwSpecs.CpuText.Length -gt 4 -and $hwSpecs.GpuText.Length -gt 4 -and $hwSpecs.RamText.Length -gt 4) "Get-ReacxHardwareSpecs populated CPU/GPU/RAM/Board/Display/OS"
+$hw7 = Get-ReacxWin7HardwareSummary
+Assert-True ($hw7.GpuText.Length -gt 4 -and $hw7.AudioText.Length -gt 2 -and $hw7.NetText.Length -gt 2) "Get-ReacxWin7HardwareSummary detected GPU/Audio/Network"
 $diskList = @(Get-ReacxDiskHealth)
 Assert-True ($diskList.Count -ge 1 -and ($diskList | Where-Object { $_.VolumesShort -match '[A-Z]:' }).Count -ge 1) "Get-ReacxDiskHealth enumerated $($diskList.Count) drive(s) with letters & health"
 
-Write-Host "`n=== 4. Reacx.exe Dry-Run, Zero White Bar Geometry & Live WPF Smoke Test ===" -ForegroundColor Cyan
+Write-Host "`n=== 4. Reacx.exe / Reacx-Win7.exe Dry-Run & Live WPF Smoke Test ===" -ForegroundColor Cyan
 & $distExe -NoGui -Preset Gaming -DryRun -SkipElevation -SkipRestorePoint
 Assert-True ($LASTEXITCODE -eq 0) "dist\Reacx.exe -NoGui -Preset Gaming -DryRun exited 0"
+& $distWin7Exe -NoGui -Preset Gaming -DryRun -SkipElevation -SkipRestorePoint
+Assert-True ($LASTEXITCODE -eq 0) "dist\Reacx-Win7.exe -NoGui -Preset Gaming -DryRun exited 0"
 
 $cliRev = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $distPs1 -NoGui -Preset Gaming -Revert -DryRun -SkipElevation -SkipRestorePoint 2>&1 | Out-String)
 Assert-True ($LASTEXITCODE -eq 0 -and ($cliRev -notmatch '\[ERR\]')) "dist\reacx.ps1 -NoGui -Preset Gaming -Revert -DryRun exited 0"
@@ -158,9 +205,12 @@ $script:sidebarSearchOk = $false
 $script:presetsPanelOk = $false
 $script:gpuSearchFiltered = $false
 $script:appsSwitchOk = $false
-$script:win7SectionOk = $false
+$script:win7TweaksTabOk = $false
+$script:win7DriversOrderOk = $false
+$script:win7DriversTabOk = $false
 $script:workerDoneStatus = ""
 $script:appsWorkerDoneStatus = ""
+$script:win7DrvWorkerDoneStatus = ""
 $script:win7WorkerDoneStatus = ""
 
 Start-ReacxGui -OnWindowLoaded {
@@ -237,16 +287,44 @@ Start-ReacxGui -OnWindowLoaded {
         } elseif ($script:smPhase -eq "Apps") {
             if ($script:smStep -ge 2 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
                 $script:appsWorkerDoneStatus = $script:smCtrl.TxtStatus.Text
-                $script:smPhase = "Win7"
+                $script:smPhase = "Win7Drivers"
                 $script:smStep = 0
+
+                # Verify NavWin7 -> PanelWin7 shows Win7Tweaks cleanly
                 $script:smCtrl.NavWin7.IsChecked = $true
-                $script:smCtrl.BtnWin7SelectEmus.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
-                $w7BtnTxt = [string]$script:smCtrl.BtnInstallWin7Apps.Content
-                $script:win7SectionOk = (
+                $script:win7TweaksTabOk = (
+                    $script:smCtrl.NavWin7.Visibility -eq "Visible" -and
                     $script:smCtrl.PanelWin7.Visibility -eq "Visible" -and
-                    $script:smCtrl.PnlWin7Tweaks.Children.Count -ge 8 -and
-                    $w7BtnTxt -match 'Install Selected \([4-9]\)'
+                    $script:smCtrl.PnlWin7Tweaks.Children.Count -ge 8
                 )
+
+                # Verify NavWin7Drivers sits directly after NavUpdates in sidebar & uses Chocolatey only
+                $navParent = $script:smCtrl.NavWin7Drivers.Parent
+                $updIdx = $navParent.Children.IndexOf($script:smCtrl.NavUpdates)
+                $drvIdx = $navParent.Children.IndexOf($script:smCtrl.NavWin7Drivers)
+                $script:win7DriversOrderOk = ($updIdx -ge 0 -and $drvIdx -eq ($updIdx + 1))
+
+                $script:smCtrl.NavWin7Drivers.IsChecked = $true
+                $script:smCtrl.BtnWin7SelectDrvCore.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+                $drvBtnTxt = [string]$script:smCtrl.BtnInstallWin7Drivers.Content
+                $script:win7DriversTabOk = (
+                    $script:smCtrl.NavWin7Drivers.Visibility -eq "Visible" -and
+                    $script:smCtrl.PanelWin7Drivers.Visibility -eq "Visible" -and
+                    $script:smCtrl.PnlWin7Drivers.Children.Count -ge 9 -and
+                    $script:smCtrl.PnlWin7Apps.Children.Count -ge 15 -and
+                    $script:smCtrl.TxtWin7ChocoBadge.Text -match 'Chocolatey' -and
+                    $drvBtnTxt -match 'Install Drivers \([4-9]\)'
+                )
+                $script:smCtrl.BtnInstallWin7Drivers.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+            } elseif ($script:smStep -ge 30) {
+                $script:smTimer.Stop(); $script:smWin.Close()
+            }
+        } elseif ($script:smPhase -eq "Win7Drivers") {
+            if ($script:smStep -ge 2 -and $script:smCtrl.TxtStatus.Text -eq "Done") {
+                $script:win7DrvWorkerDoneStatus = $script:smCtrl.TxtStatus.Text
+                $script:smPhase = "Win7Apps"
+                $script:smStep = 0
+                $script:smCtrl.BtnWin7SelectEmus.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
                 $script:smCtrl.BtnInstallWin7Apps.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
             } elseif ($script:smStep -ge 30) {
                 $script:smTimer.Stop(); $script:smWin.Close()
@@ -274,8 +352,11 @@ Assert-True $script:gpuSearchFiltered "Sidebar GPU section + section-scoped sear
 Assert-True ($script:workerDoneStatus -eq "Done") "Live Reacx WPF Gaming preset + Async Runspace finished ('$($script:workerDoneStatus)')"
 Assert-True $script:appsSwitchOk "App Installs section + Chocolatey toggle + Select Essentials updated Install button cleanly"
 Assert-True ($script:appsWorkerDoneStatus -eq "Done") "Batch App Install worker finished cleanly ('$($script:appsWorkerDoneStatus)')"
-Assert-True $script:win7SectionOk "Windows 7 & .NET hub shows Win7 tweaks, .NET/browsers/Steam/emulators & Emulators pack select"
-Assert-True ($script:win7WorkerDoneStatus -eq "Done") "Windows 7 & .NET hub batch installer worker finished cleanly ('$($script:win7WorkerDoneStatus)')"
+Assert-True $script:win7TweaksTabOk "Win7 Edition shows dedicated Windows 7 Tweaks section (8 Win7-only tweaks)"
+Assert-True $script:win7DriversOrderOk "Win7 Drivers & Apps nav item sits directly below Windows Updates in sidebar"
+Assert-True $script:win7DriversTabOk "Win7 Drivers & Apps section shows Chocolatey-only Graphics/Audio/Chipset/SDIO drivers + .NET/Emulators"
+Assert-True ($script:win7DrvWorkerDoneStatus -eq "Done") "Win7 Drivers Chocolatey batch worker finished cleanly ('$($script:win7DrvWorkerDoneStatus)')"
+Assert-True ($script:win7WorkerDoneStatus -eq "Done") "Win7 .NET/Emulators Chocolatey batch worker finished cleanly ('$($script:win7WorkerDoneStatus)')"
 
 Write-Host "`n=========================================" -ForegroundColor Cyan
 if ($failures.Count -eq 0) {

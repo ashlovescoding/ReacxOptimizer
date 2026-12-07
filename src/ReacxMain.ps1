@@ -5,7 +5,8 @@
 #     Debloat & Startup manager, Config & Repairs, and Windows Update controls
 #   - Windows 7, 8, 8.1, 10, and 11 compatibility with automatic OS gating & command fallbacks
 #   - Declarative, reversible tweaks with Check / Apply / Revert scriptblocks and background Runspaces
-# Usage: irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex
+# Usage (Win10/11): irm https://ashlovescoding.github.io/ReacxOptimizer/reacx.ps1 | iex
+# Usage (Win7):   irm https://ashlovescoding.github.io/ReacxOptimizer/reacx-win7.ps1 | iex
 [CmdletBinding()]
 param(
     [string]$Preset,
@@ -14,7 +15,8 @@ param(
     [switch]$NoGui,
     [switch]$DryRun,
     [switch]$SkipElevation,
-    [switch]$SkipRestorePoint
+    [switch]$SkipRestorePoint,
+    [switch]$Win7Edition
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,12 +25,16 @@ $ErrorActionPreference = "Stop"
 # SECTION 1: STATE, OS DETECTION & PS 2.0 - 5.1+ COMPATIBILITY HELPERS
 # ==============================================================================
 
+$rawEditionToken = "__REACX_EDITION__"
+$resolvedEdition = if ($Win7Edition) { "Win7" } elseif ($rawEditionToken -eq "Standard" -or $rawEditionToken -eq "Win7") { $rawEditionToken } else { "Win7" }
+
 if (-not $script:ReacxState) {
     $dataRoot   = Join-Path $env:LOCALAPPDATA "Reacx"
     $backupRoot = Join-Path $dataRoot "backups"
     $logRoot    = Join-Path $dataRoot "logs"
     $script:ReacxState = [hashtable]::Synchronized(@{
         Version       = "2.0.0"
+        Edition       = $resolvedEdition
         DryRun        = $false
         SkipElevation = $false
         SkipRestore   = $false
@@ -46,6 +52,7 @@ if (-not $script:ReacxState) {
         SuppressHost  = $false
     })
 }
+$script:ReacxState.Edition = $resolvedEdition
 
 function Initialize-ReacxDirs {
     foreach ($d in @($script:ReacxState.DataDir, $script:ReacxState.BackupDir, $script:ReacxState.LogDir)) {
@@ -255,6 +262,7 @@ function New-ReacxTempEntryFile {
     $drFlag = if ($script:ReacxState.DryRun) { "`$true" } else { "`$false" }
     $srFlag = if ($script:ReacxState.SkipRestore) { "`$true" } else { "`$false" }
     $seFlag = if ($script:ReacxState.SkipElevation) { "`$true" } else { "`$false" }
+    $edVal  = if ($script:ReacxState.Edition -eq "Standard") { "Standard" } else { "Win7" }
     $runner = @"
 try {
     `$ErrorActionPreference = "Stop"
@@ -262,7 +270,7 @@ try {
     `$backupRoot = Join-Path `$dataRoot "backups"
     `$logRoot = Join-Path `$dataRoot "logs"
     `$script:ReacxState = [hashtable]::Synchronized(@{
-        Version = "2.0.0"; DryRun = $drFlag; SkipElevation = $seFlag; SkipRestore = $srFlag; IsAdmin = `$false
+        Version = "2.0.0"; Edition = "$edVal"; DryRun = $drFlag; SkipElevation = $seFlag; SkipRestore = $srFlag; IsAdmin = `$false
         DataDir = `$dataRoot; BackupDir = `$backupRoot; LogDir = `$logRoot
         LogFile = (Join-Path `$logRoot ("reacx-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log"))
         BackupFile = (Join-Path `$backupRoot ("reg-backup-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".json"))
@@ -903,7 +911,27 @@ function Invoke-ReacxChocoUpgradeAll {
     Write-ReacxLog "Chocolatey upgrade completed." "OK"
 }
 
+function Get-ReacxWin7DriversCatalog {
+    $defs = @(
+        @{ Id = "drv_nv_win7"; Name = "NVIDIA GeForce Display Driver"; Category = "Win7 Drivers"; Description = "GeForce display driver installer via Chocolatey (verify Kepler/Maxwell R470/R475 for Win7)"; WingetId = $null; ChocoId = "nvidia-display-driver"; Essential = $false; Win7Driver = $true },
+        @{ Id = "drv_realtek_audio"; Name = "Realtek High Definition Audio"; Category = "Win7 Drivers"; Description = "Universal Realtek HDA onboard motherboard audio driver (3.5mm jacks / speakers)"; WingetId = $null; ChocoId = "realtek-hd-audio-driver"; Essential = $true; Win7Driver = $true },
+        @{ Id = "drv_intel_chipset"; Name = "Intel Chipset Device Software"; Category = "Win7 Drivers"; Description = "Intel INF chipset, SATA AHCI, SMBus and USB controller identification"; WingetId = $null; ChocoId = "intel-chipset-device-software"; Essential = $true; Win7Driver = $true },
+        @{ Id = "drv_sdio"; Name = "Snappy Driver Installer Origin (SDIO)"; Category = "Win7 Drivers"; Description = "Driver pack installer for missing Win7 GPU, Audio, USB 3.0, Wi-Fi and LAN drivers"; WingetId = "GlennDelahoy.SnappyDriverInstallerOrigin"; ChocoId = "sdio"; Essential = $true; Win7Driver = $true },
+        @{ Id = "drv_ddu"; Name = "Display Driver Uninstaller (DDU)"; Category = "Win7 Drivers"; Description = "Cleanly wipe broken or conflicting NVIDIA / AMD / Intel GPU and Realtek audio drivers"; WingetId = "Wagnardsoft.DisplayDriverUninstaller"; ChocoId = "ddu"; Essential = $false; Win7Driver = $true },
+        @{ Id = "drv_openal"; Name = "OpenAL 3D Game Audio Runtime"; Category = "Win7 Drivers"; Description = "Positional 3D OpenAL audio runtime needed by classic Win7 PC games and emulators"; WingetId = $null; ChocoId = "openal"; Essential = $true; Win7Driver = $true },
+        @{ Id = "drv_klite_full"; Name = "K-Lite Codec Pack Full"; Category = "Win7 Drivers"; Description = "Full audio/video DirectShow codecs and playback filters for Windows 7-11"; WingetId = "CodecGuide.K-LiteCodecPack.Full"; ChocoId = "k-litecodecpackfull"; Essential = $true; Win7Driver = $true },
+        @{ Id = "drv_equalizerapo"; Name = "Equalizer APO (Audio EQ)"; Category = "Win7 Drivers"; Description = "Low-latency parametric audio equalizer and mic filter for Win7-11 sound outputs"; WingetId = $null; ChocoId = "equalizerapo"; Essential = $false; Win7Driver = $true },
+        @{ Id = "drv_vbcable"; Name = "VB-Audio Virtual Cable"; Category = "Win7 Drivers"; Description = "Virtual audio device for routing game, voice and recording audio channels"; WingetId = $null; ChocoId = "vb-cable"; Essential = $false; Win7Driver = $true }
+    )
+    $list = New-Object System.Collections.ArrayList
+    foreach ($d in $defs) {
+        [void]$list.Add((New-Object PSObject -Property $d))
+    }
+    return ,$list.ToArray()
+}
+
 function Get-ReacxAppsCatalog {
+    param([switch]$IncludeWin7Drivers)
     $defs = @(
         @{ Id = "app_chrome"; Name = "Google Chrome"; Category = "Browsers"; Description = "Popular Chromium web browser"; WingetId = "Google.Chrome"; ChocoId = "googlechrome"; Essential = $false },
         @{ Id = "app_firefox"; Name = "Mozilla Firefox"; Category = "Browsers"; Description = "Open-source privacy-friendly browser"; WingetId = "Mozilla.Firefox"; ChocoId = "firefox"; Essential = $true },
@@ -956,8 +984,16 @@ function Get-ReacxAppsCatalog {
         @{ Id = "app_snes9x"; Name = "Snes9x (Super Nintendo)"; Category = "Emulators"; Description = "Lightweight, classic Super Nintendo / Super Famicom emulator"; WingetId = $null; ChocoId = "snes9x"; Essential = $false; Win7Pack = $true }
     )
     $list = New-Object System.Collections.ArrayList
+    $curEd = if ($script:ReacxState -and $script:ReacxState.Edition) { $script:ReacxState.Edition } elseif ($ReacxState -and $ReacxState.Edition) { $ReacxState.Edition } else { "Win7" }
+    $win7OnlyAppIds = @("app_dotnet48", "app_supermium", "app_firefox_esr", "app_palemoon")
     foreach ($d in $defs) {
+        if ($curEd -ne "Win7" -and (-not $IncludeWin7Drivers) -and ($win7OnlyAppIds -contains $d.Id)) { continue }
         [void]$list.Add((New-Object PSObject -Property $d))
+    }
+    if ($IncludeWin7Drivers) {
+        foreach ($drv in (Get-ReacxWin7DriversCatalog)) {
+            [void]$list.Add($drv)
+        }
     }
     return ,$list.ToArray()
 }
@@ -968,7 +1004,7 @@ function Invoke-ReacxBatchAppInstall {
         [ValidateSet("Winget", "Chocolatey")][string]$Manager = "Winget",
         [object[]]$Catalog = $null
     )
-    if (-not $Catalog) { $Catalog = Get-ReacxAppsCatalog }
+    if (-not $Catalog) { $Catalog = Get-ReacxAppsCatalog -IncludeWin7Drivers }
     $map = @{}
     foreach ($a in $Catalog) { $map[$a.Id] = $a }
 
@@ -1043,6 +1079,47 @@ function Get-ReacxGpuSummary {
         HasNvidia = [bool]$hasNvidia
         HasAmd    = [bool]$hasAmd
         PciGpus   = @($gpus | Where-Object { $_.PNPDeviceID -like 'PCI\*' })
+    })
+}
+
+function Get-ReacxWin7HardwareSummary {
+    $gpuText = "Unknown Display Adapter"
+    try {
+        $gpus = @(Get-ReacxWmiObject -ClassName "Win32_VideoController") | Where-Object { $_.Name -and $_.Name -notmatch 'Microsoft Basic Display|Parsec|Remote|Virtual' }
+        if (-not $gpus -or $gpus.Count -eq 0) { $gpus = @(Get-ReacxWmiObject -ClassName "Win32_VideoController") }
+        $gItems = @()
+        foreach ($g in $gpus) {
+            if ($g.Name) {
+                $drv = if ($g.DriverVersion) { " (drv $($g.DriverVersion))" } else { "" }
+                $gItems += "$($g.Name)$drv"
+            }
+        }
+        if ($gItems.Count -gt 0) { $gpuText = $gItems -join " | " }
+    } catch {}
+
+    $audioText = "No audio controller detected"
+    try {
+        $sounds = @(Get-ReacxWmiObject -ClassName "Win32_SoundDevice") | Where-Object { $_.Name -and $_.Name -notmatch 'Virtual|Steam Streaming|Oculus|Sonic' }
+        if (-not $sounds -or $sounds.Count -eq 0) { $sounds = @(Get-ReacxWmiObject -ClassName "Win32_SoundDevice") }
+        $aNames = @($sounds | Where-Object { $_.Name } | ForEach-Object { "$($_.Name)".Trim() } | Select-Object -Unique)
+        if ($aNames.Count -gt 0) { $audioText = $aNames -join " | " }
+    } catch {}
+
+    $netText = "No physical LAN/Wi-Fi detected"
+    try {
+        $nics = @(Get-ReacxWmiObject -ClassName "Win32_NetworkAdapter") | Where-Object {
+            $_.Name -and
+            $_.Name -notmatch 'WAN Miniport|Loopback|Virtual|Hyper-V|TAP|WireGuard|NordLynx|OpenVPN|Kernel Debug|Teredo|ISATAP|Bluetooth Device' -and
+            ($_.PhysicalAdapter -eq $true -or ($_.PNPDeviceID -and $_.PNPDeviceID -match '^(PCI|USB)\\'))
+        }
+        $nNames = @($nics | ForEach-Object { "$($_.Name)".Trim() } | Select-Object -Unique)
+        if ($nNames.Count -gt 0) { $netText = $nNames -join " | " }
+    } catch {}
+
+    return (New-Object PSObject -Property @{
+        GpuText   = $gpuText
+        AudioText = $audioText
+        NetText   = $netText
     })
 }
 
@@ -1920,69 +1997,72 @@ function Get-ReacxTweaksCatalog {
         -RiskLevel "Moderate" -RequiresRestart $true -SupportedOS $win10Plus `
         -Registry @(@{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\Dwm"; Name = "OverlayTestMode"; Type = "DWord"; Value = 5; OriginalValue = "__DELETE__" })))
 
-    # --- Windows 7-Only Tweaks (Win7Tweaks) ---
-    $win7Only = @("Win7")
+    # --- Windows 7-Only Tweaks (Win7Tweaks: included strictly in Windows 7 Edition) ---
+    $curEd = if ($script:ReacxState -and $script:ReacxState.Edition) { $script:ReacxState.Edition } elseif ($ReacxState -and $ReacxState.Edition) { $ReacxState.Edition } else { "Win7" }
+    if ($curEd -eq "Win7") {
+        $win7Only = @("Win7")
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_aero_off" -Name "[Win7 Only] Disable Aero Glass & Peek Transparency" -Category "Win7Tweaks" `
-        -Description "Disables Aero glass transparency, Aero Peek, and thumbnail hibernation on Windows 7 to reduce DWM GPU overhead." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Registry @(
-            @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "ColorizationOpaqueBlend"; Type = "DWord"; Value = 1; OriginalValue = 0 },
-            @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "EnableAeroPeek"; Type = "DWord"; Value = 0; OriginalValue = 1 },
-            @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "AlwaysHibernateThumbnails"; Type = "DWord"; Value = 0; OriginalValue = 1 }
-        )))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_aero_off" -Name "[Win7 Only] Disable Aero Glass & Peek Transparency" -Category "Win7Tweaks" `
+            -Description "Disables Aero glass transparency, Aero Peek, and thumbnail hibernation on Windows 7 to reduce DWM GPU overhead." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Registry @(
+                @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "ColorizationOpaqueBlend"; Type = "DWord"; Value = 1; OriginalValue = 0 },
+                @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "EnableAeroPeek"; Type = "DWord"; Value = 0; OriginalValue = 1 },
+                @{ Path = "HKCU:\Software\Microsoft\Windows\DWM"; Name = "AlwaysHibernateThumbnails"; Type = "DWord"; Value = 0; OriginalValue = 1 }
+            )))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_tls12_crypto" -Name "[Win7 Only] Enable TLS 1.2 Strong Crypto (.NET & WinHTTP)" -Category "Win7Tweaks" `
-        -Description "Enables SchUseStrongCrypto=1 for .NET 2/4 and DefaultSecureProtocols=0xA80 so Win7 HTTPS tools (Chocolatey/GitHub) work reliably." `
-        -RiskLevel "Safe" -RequiresRestart $true -SupportedOS $win7Only `
-        -Registry @(
-            @{ Path = "HKLM:\SOFTWARE\Microsoft\.NETFramework\v4.0.30319"; Name = "SchUseStrongCrypto"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
-            @{ Path = "HKLM:\SOFTWARE\Wow6432Node\Microsoft\.NETFramework\v4.0.30319"; Name = "SchUseStrongCrypto"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
-            @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp"; Name = "DefaultSecureProtocols"; Type = "DWord"; Value = 2688; OriginalValue = "__DELETE__" },
-            @{ Path = "HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp"; Name = "DefaultSecureProtocols"; Type = "DWord"; Value = 2688; OriginalValue = "__DELETE__" }
-        )))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_tls12_crypto" -Name "[Win7 Only] Enable TLS 1.2 Strong Crypto (.NET & WinHTTP)" -Category "Win7Tweaks" `
+            -Description "Enables SchUseStrongCrypto=1 for .NET 2/4 and DefaultSecureProtocols=0xA80 so Win7 HTTPS tools (Chocolatey/GitHub) work reliably." `
+            -RiskLevel "Safe" -RequiresRestart $true -SupportedOS $win7Only `
+            -Registry @(
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\.NETFramework\v4.0.30319"; Name = "SchUseStrongCrypto"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
+                @{ Path = "HKLM:\SOFTWARE\Wow6432Node\Microsoft\.NETFramework\v4.0.30319"; Name = "SchUseStrongCrypto"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
+                @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp"; Name = "DefaultSecureProtocols"; Type = "DWord"; Value = 2688; OriginalValue = "__DELETE__" },
+                @{ Path = "HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp"; Name = "DefaultSecureProtocols"; Type = "DWord"; Value = 2688; OriginalValue = "__DELETE__" }
+            )))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_eos_nags_off" -Name "[Win7 Only] Disable Windows 7 End-of-Support & GWX Popups" -Category "Win7Tweaks" `
-        -Description "Stops Windows 7 full-screen End-of-Support banner (DiscontinueEOS=1) and legacy Get Windows 10 upgrade nags." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Registry @(
-            @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\EOSNotify"; Name = "DiscontinueEOS"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
-            @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"; Name = "DisableOSUpgrade"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
-            @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\GWX"; Name = "DisableGWX"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" }
-        )))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_eos_nags_off" -Name "[Win7 Only] Disable Windows 7 End-of-Support & GWX Popups" -Category "Win7Tweaks" `
+            -Description "Stops Windows 7 full-screen End-of-Support banner (DiscontinueEOS=1) and legacy Get Windows 10 upgrade nags." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Registry @(
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\EOSNotify"; Name = "DiscontinueEOS"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"; Name = "DisableOSUpgrade"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" },
+                @{ Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\GWX"; Name = "DisableGWX"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" }
+            )))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_gadgets_off" -Name "[Win7 Only] Disable Desktop Gadgets & Sidebar" -Category "Win7Tweaks" `
-        -Description "Applies TurnOffSidebar=1 policy to disable Windows 7 Desktop Gadgets engine and free idle RAM." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Registry @(@{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Windows\Sidebar"; Name = "TurnOffSidebar"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" })))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_gadgets_off" -Name "[Win7 Only] Disable Desktop Gadgets & Sidebar" -Category "Win7Tweaks" `
+            -Description "Applies TurnOffSidebar=1 policy to disable Windows 7 Desktop Gadgets engine and free idle RAM." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Registry @(@{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Windows\Sidebar"; Name = "TurnOffSidebar"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" })))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_homegroup_wmc_off" -Name "[Win7 Only] Disable HomeGroup & Windows Media Center Services" -Category "Win7Tweaks" `
-        -Description "Disables HomeGroupListener, HomeGroupProvider, ehSched & ehRecvr services legacy to Windows 7." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Services @(
-            @{ Name = "HomeGroupListener"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
-            @{ Name = "HomeGroupProvider"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
-            @{ Name = "ehSched"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
-            @{ Name = "ehRecvr"; StartupType = "Disabled"; OriginalStartupType = "Manual" }
-        )))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_homegroup_wmc_off" -Name "[Win7 Only] Disable HomeGroup & Windows Media Center Services" -Category "Win7Tweaks" `
+            -Description "Disables HomeGroupListener, HomeGroupProvider, ehSched & ehRecvr services legacy to Windows 7." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Services @(
+                @{ Name = "HomeGroupListener"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
+                @{ Name = "HomeGroupProvider"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
+                @{ Name = "ehSched"; StartupType = "Disabled"; OriginalStartupType = "Manual" },
+                @{ Name = "ehRecvr"; StartupType = "Disabled"; OriginalStartupType = "Manual" }
+            )))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_readyboost_off" -Name "[Win7 Only] Disable Windows 7 ReadyBoost (EMDMgmt)" -Category "Win7Tweaks" `
-        -Description "Disables legacy Windows 7 ReadyBoost USB/flash caching service (EMDMgmt) when running on SATA/NVMe SSDs." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Services @(@{ Name = "EMDMgmt"; StartupType = "Disabled"; OriginalStartupType = "Automatic" })))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_readyboost_off" -Name "[Win7 Only] Disable Windows 7 ReadyBoost (EMDMgmt)" -Category "Win7Tweaks" `
+            -Description "Disables legacy Windows 7 ReadyBoost USB/flash caching service (EMDMgmt) when running on SATA/NVMe SSDs." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Services @(@{ Name = "EMDMgmt"; StartupType = "Disabled"; OriginalStartupType = "Automatic" })))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_desktop_comp_menu" -Name "[Win7 Only] Classic Zero-Animation Windows & Menu Tweaks" -Category "Win7Tweaks" `
-        -Description "Disables window minimize/maximize animations (MinAnimate=0) and network Thumbs.db caching on Windows 7." `
-        -RiskLevel "Safe" -SupportedOS $win7Only `
-        -Registry @(
-            @{ Path = "HKCU:\Control Panel\Desktop\WindowMetrics"; Name = "MinAnimate"; Type = "String"; Value = "0"; OriginalValue = "1" },
-            @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"; Name = "DisableThumbnailCache"; Type = "DWord"; Value = 1; OriginalValue = 0 }
-        )))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_desktop_comp_menu" -Name "[Win7 Only] Classic Zero-Animation Windows & Menu Tweaks" -Category "Win7Tweaks" `
+            -Description "Disables window minimize/maximize animations (MinAnimate=0) and network Thumbs.db caching on Windows 7." `
+            -RiskLevel "Safe" -SupportedOS $win7Only `
+            -Registry @(
+                @{ Path = "HKCU:\Control Panel\Desktop\WindowMetrics"; Name = "MinAnimate"; Type = "String"; Value = "0"; OriginalValue = "1" },
+                @{ Path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"; Name = "DisableThumbnailCache"; Type = "DWord"; Value = 1; OriginalValue = 0 }
+            )))
 
-    [void]$list.Add((New-ReacxRuleTweak -Id "w7_usb_suspend_off" -Name "[Win7 Only] Disable Win7 USB Selective Suspend Driver Idle" -Category "Win7Tweaks" `
-        -Description "Sets DisableSelectiveSuspend=1 under Win7 USB service parameters to prevent mouse/DAC USB power drops." `
-        -RiskLevel "Moderate" -RequiresRestart $true -SupportedOS $win7Only `
-        -Registry @(@{ Path = "HKLM:\SYSTEM\CurrentControlSet\Services\USB"; Name = "DisableSelectiveSuspend"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" })))
+        [void]$list.Add((New-ReacxRuleTweak -Id "w7_usb_suspend_off" -Name "[Win7 Only] Disable Win7 USB Selective Suspend Driver Idle" -Category "Win7Tweaks" `
+            -Description "Sets DisableSelectiveSuspend=1 under Win7 USB service parameters to prevent mouse/DAC USB power drops." `
+            -RiskLevel "Moderate" -RequiresRestart $true -SupportedOS $win7Only `
+            -Registry @(@{ Path = "HKLM:\SYSTEM\CurrentControlSet\Services\USB"; Name = "DisableSelectiveSuspend"; Type = "DWord"; Value = 1; OriginalValue = "__DELETE__" })))
+    }
 
     # ==========================================================================
     # USER EXTRA TWEAKS HOOK - Paste or append custom tweaks below!
@@ -2368,10 +2448,11 @@ $script:ReacxXaml = @'
                         <RadioButton x:Name="NavGaming" Content="Gaming &amp; Network" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                         <RadioButton x:Name="NavGpu" Content="NVIDIA &amp; AMD GPU" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                         <RadioButton x:Name="NavApps" Content="App Installs" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
-                        <RadioButton x:Name="NavWin7" Content="Windows 7 &amp; .NET" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
+                        <RadioButton x:Name="NavWin7" Content="Windows 7 Tweaks" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                         <RadioButton x:Name="NavDebloat" Content="Debloat &amp; Startup" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                         <RadioButton x:Name="NavConfig" Content="Config &amp; Repairs" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                         <RadioButton x:Name="NavUpdates" Content="Windows Updates" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
+                        <RadioButton x:Name="NavWin7Drivers" Content="Win7 Drivers &amp; Apps" GroupName="SideNav" Style="{StaticResource SidebarItem}"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -2731,7 +2812,7 @@ $script:ReacxXaml = @'
                     </Border>
                 </Grid>
 
-                <!-- VIEW A3: WINDOWS 7 & .NET HUB (DOTNET, WIN7 BROWSERS, STEAM, EMULATORS & WIN7-ONLY TWEAKS) -->
+                <!-- VIEW A3: WINDOWS 7-ONLY TWEAKS -->
                 <Grid x:Name="PanelWin7" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -2741,79 +2822,27 @@ $script:ReacxXaml = @'
                     <Border Grid.Row="0" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,10">
                         <DockPanel LastChildFill="False">
                             <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                                <TextBlock Text="Windows 7 &amp; .NET Hub (Runtimes, Browsers, Steam, Emulators &amp; Win7 Tweaks)" FontSize="15" FontWeight="Bold" Foreground="#EF4444"/>
-                                <TextBlock x:Name="TxtWin7Banner" Text="Detecting OS compatibility..." FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Windows 7 Exclusive Tweaks" FontSize="15" FontWeight="Bold" Foreground="#EF4444" VerticalAlignment="Center"/>
+                                    <Border Background="#141419" BorderBrush="#33333F" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtWin7TweakBadge" Text="Win7 OS-Gated" FontSize="10.5" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="TxtWin7Banner" Text="Detecting OS compatibility..." FontSize="11.5" Foreground="#9CA3AF" Margin="0,3,0,0"/>
                             </StackPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <RadioButton x:Name="OptWin7Choco" Content="Chocolatey (Win7)" GroupName="Win7PkgMgr" Style="{StaticResource PkgPill}" IsChecked="True"/>
-                                <RadioButton x:Name="OptWin7Winget" Content="Winget (Win10/11)" GroupName="Win7PkgMgr" Style="{StaticResource PkgPill}"/>
+                                <Button x:Name="BtnWin7GoDrivers" Content="Win7 Drivers &amp; Apps -&gt;" Style="{StaticResource DarkBtn}" Padding="10,6" FontSize="11.5" Margin="0,0,6,0"/>
+                                <Button x:Name="BtnWin7UndoTweaks" Content="Undo Selected" Style="{StaticResource DarkBtn}" Padding="10,6" FontSize="11.5" Margin="0,0,6,0"/>
+                                <Button x:Name="BtnWin7RunTweaks" Content="Apply Win7 Tweaks" Style="{StaticResource AccentRedBtn}" Padding="12,6" FontSize="11.5"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
 
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.15*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- LEFT: .NET RUNTIMES, WIN7 BROWSERS, STEAM & EMULATORS -->
-                        <Border Grid.Column="0" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
-                                    <TextBlock DockPanel.Dock="Left" Text=".NET, BROWSERS, STEAM &amp; EMULATORS" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button x:Name="BtnWin7SelectPack" Content=".NET + Core" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,5,0"/>
-                                        <Button x:Name="BtnWin7SelectEmus" Content="Emulators" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,5,0"/>
-                                        <Button x:Name="BtnWin7AppsClear" Content="Clear" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,6,0"/>
-                                        <Button x:Name="BtnInstallWin7Apps" Content="Install Selected (0)" Style="{StaticResource AccentRedBtn}" Padding="10,4" FontSize="11"/>
-                                    </StackPanel>
-                                </DockPanel>
-
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="PnlWin7Apps"/>
-                                </ScrollViewer>
-
-                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBlock Text="Direct Links:" FontSize="11" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <Button x:Name="BtnWin7Net48Web" Content=".NET 4.8 Offline (Microsoft)" Style="{StaticResource DarkBtn}" Padding="9,4" FontSize="11" Margin="0,0,6,0"/>
-                                    <Button x:Name="BtnWin7KbTls" Content="Win7 TLS 1.2 Update (KB3140245)" Style="{StaticResource DarkBtn}" Padding="9,4" FontSize="11"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- RIGHT: WINDOWS 7-ONLY TWEAKS -->
-                        <Border Grid.Column="2" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-
-                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
-                                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                                        <TextBlock Text="WINDOWS 7-ONLY TWEAKS" FontSize="12" FontWeight="Bold" Foreground="#EF4444"/>
-                                        <TextBlock x:Name="TxtWin7TweakBadge" Text="Win7 OS-Gated" FontSize="10.5" Foreground="#9CA3AF"/>
-                                    </StackPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button x:Name="BtnWin7UndoTweaks" Content="Undo" Style="{StaticResource DarkBtn}" Padding="9,4" FontSize="11" Margin="0,0,5,0"/>
-                                        <Button x:Name="BtnWin7RunTweaks" Content="Apply Win7" Style="{StaticResource AccentRedBtn}" Padding="10,4" FontSize="11"/>
-                                    </StackPanel>
-                                </DockPanel>
-
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="PnlWin7Tweaks"/>
-                                </ScrollViewer>
-                            </Grid>
-                        </Border>
-                    </Grid>
+                    <Border Grid.Row="1" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PnlWin7Tweaks"/>
+                        </ScrollViewer>
+                    </Border>
                 </Grid>
 
                 <!-- VIEW B: DEBLOAT & STARTUP -->
@@ -2927,6 +2956,110 @@ $script:ReacxXaml = @'
                         </DockPanel>
                     </Border>
                 </Grid>
+
+                <!-- VIEW G: WIN7 DRIVERS & APPS (CHOCOLATEY-ONLY, UNDER WINDOWS UPDATES) -->
+                <Grid x:Name="PanelWin7Drivers" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,10">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Text="Windows 7 Drivers, .NET, Browsers, Steam &amp; Emulators" FontSize="15" FontWeight="Bold" Foreground="#EF4444"/>
+                                <TextBlock x:Name="TxtWin7DriversBanner" Text="Chocolatey-only installer (Win7 SP1 compatible) - Graphics, Audio, Chipset, .NET, Browsers, Steam &amp; Emulators" FontSize="11.5" Foreground="#9CA3AF" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="4" Padding="9,5" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtWin7ChocoBadge" Text="Chocolatey Only (Win7)" FontSize="11" FontWeight="Bold" Foreground="#A7F3D0"/>
+                                </Border>
+                                <Button x:Name="BtnWin7InstallChoco" Content="Install Chocolatey" Style="{StaticResource DarkBtn}" Padding="10,6" FontSize="11.5"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- LEFT COLUMN: GRAPHICS, AUDIO, CHIPSET & SDIO DRIVERS -->
+                        <Border Grid.Column="0" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Left" Text="GRAPHICS, AUDIO &amp; DRIVERS" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="BtnWin7SelectDrvCore" Content="Driver Core" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,5,0"/>
+                                        <Button x:Name="BtnWin7DrvClear" Content="Clear" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button x:Name="BtnInstallWin7Drivers" Content="Install Drivers (0)" Style="{StaticResource AccentRedBtn}" Padding="10,4" FontSize="11"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Grid.Row="1" Background="#141419" BorderBrush="#262630" BorderThickness="1" CornerRadius="5" Padding="9,7" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtWin7HwGpu" Text="GPU: Scanning..." FontSize="11" FontWeight="SemiBold" Foreground="#F3F4F6" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="TxtWin7HwAudio" Text="Audio: Scanning..." FontSize="10.5" Foreground="#9CA3AF" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtWin7HwNet" Text="Network: Scanning..." FontSize="10.5" Foreground="#9CA3AF" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="PnlWin7Drivers"/>
+                                </ScrollViewer>
+
+                                <WrapPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Legacy Drivers:" FontSize="11" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,2,6,2"/>
+                                    <Button x:Name="BtnWin7NvLegacy" Content="NVIDIA Win7" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,5,2"/>
+                                    <Button x:Name="BtnWin7AmdLegacy" Content="AMD 22.6.1" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,5,2"/>
+                                    <Button x:Name="BtnWin7IntelLegacy" Content="Intel Win7" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,5,2"/>
+                                    <Button x:Name="BtnWin7RealtekWeb" Content="Realtek Audio" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,5,2"/>
+                                    <Button x:Name="BtnWin7DevMgmt" Content="Device Manager" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,0,2"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- RIGHT COLUMN: .NET RUNTIMES, WIN7 BROWSERS, STEAM & EMULATORS -->
+                        <Border Grid.Column="2" Background="#1B1B22" BorderBrush="#2C2C36" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Left" Text=".NET, APPS &amp; EMULATORS" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="BtnWin7SelectPack" Content=".NET + Core" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,5,0"/>
+                                        <Button x:Name="BtnWin7SelectEmus" Content="Emulators" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,5,0"/>
+                                        <Button x:Name="BtnWin7AppsClear" Content="Clear" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button x:Name="BtnInstallWin7Apps" Content="Install Apps (0)" Style="{StaticResource AccentRedBtn}" Padding="10,4" FontSize="11"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="PnlWin7Apps"/>
+                                </ScrollViewer>
+
+                                <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Microsoft Links:" FontSize="11" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,2,6,2"/>
+                                    <Button x:Name="BtnWin7Net48Web" Content=".NET 4.8 Offline" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,5,2"/>
+                                    <Button x:Name="BtnWin7KbTls" Content="Win7 TLS 1.2 (KB3140245)" Style="{StaticResource DarkBtn}" Padding="8,4" FontSize="10.5" Margin="0,2,0,2"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
             </Grid>
         </Grid>
     </Grid>
@@ -2970,7 +3103,7 @@ function Start-ReacxGui {
         "TxtSidebarSearch", "TxtSidebarSearchHint", "BtnClearSidebarSearch",
         "ImgHeaderMark", "BdrAdmin", "TxtAdminBadge", "TxtHeaderOs",
         "BtnWinMin", "BtnWinMax", "RectMaxIcon", "BtnWinClose",
-        "NavHome", "NavPresets", "NavEssential", "NavPrivacy", "NavGaming", "NavGpu", "NavApps", "NavWin7", "NavDebloat", "NavConfig", "NavUpdates",
+        "NavHome", "NavPresets", "NavEssential", "NavPrivacy", "NavGaming", "NavGpu", "NavApps", "NavWin7", "NavDebloat", "NavConfig", "NavUpdates", "NavWin7Drivers",
         "PanelHome", "TxtSpecCpu", "TxtSpecGpu", "TxtSpecRam", "TxtSpecBoard", "TxtSpecDisplay", "TxtSpecOs",
         "BtnRefreshHomeSpecs", "BtnHomeGoPresets", "BtnHomeGoApps", "BtnHomeGoTweaks",
         "TxtHomeEnabledCount", "PnlHomeEnabledTweaks", "TxtHomeDriveCount", "BtnRefreshDrives", "PnlHomeDrives",
@@ -2980,9 +3113,13 @@ function Start-ReacxGui {
         "BtnRunTweaks", "BtnUndoTweaks", "BtnRefreshStatus",
         "BtnTweaksRun", "BtnTweaksUndo", "BtnTweaksRefresh",
         "PrgMain", "TxtStatus",
-        "PanelTweaksSection", "PanelApps", "PanelWin7", "PanelDebloat", "PanelConfig", "PanelUpdates",
-        "TxtWin7Banner", "OptWin7Choco", "OptWin7Winget", "BtnWin7SelectPack", "BtnWin7SelectEmus", "BtnWin7AppsClear", "BtnInstallWin7Apps",
-        "PnlWin7Apps", "BtnWin7Net48Web", "BtnWin7KbTls", "TxtWin7TweakBadge", "BtnWin7RunTweaks", "BtnWin7UndoTweaks", "PnlWin7Tweaks",
+        "PanelTweaksSection", "PanelApps", "PanelWin7", "PanelDebloat", "PanelConfig", "PanelUpdates", "PanelWin7Drivers",
+        "TxtWin7Banner", "TxtWin7TweakBadge", "BtnWin7GoDrivers", "BtnWin7RunTweaks", "BtnWin7UndoTweaks", "PnlWin7Tweaks",
+        "TxtWin7DriversBanner", "TxtWin7ChocoBadge", "BtnWin7InstallChoco",
+        "TxtWin7HwGpu", "TxtWin7HwAudio", "TxtWin7HwNet",
+        "BtnWin7SelectDrvCore", "BtnWin7DrvClear", "BtnInstallWin7Drivers", "PnlWin7Drivers",
+        "BtnWin7NvLegacy", "BtnWin7AmdLegacy", "BtnWin7IntelLegacy", "BtnWin7RealtekWeb", "BtnWin7DevMgmt",
+        "BtnWin7SelectPack", "BtnWin7SelectEmus", "BtnWin7AppsClear", "BtnInstallWin7Apps", "PnlWin7Apps", "BtnWin7Net48Web", "BtnWin7KbTls",
         "TxtSectionTitle", "TxtSectionCount", "ChkHideUnsupported", "TxtSearchScopeLabel", "TxtSectionSearch", "BtnClearSearch",
         "PnlGpuDrivers", "TxtDetectedGpu", "TxtGpuWingetHint",
         "BtnNvCleanstall", "BtnNvInspector", "BtnNvDriverSite", "BtnNvCleanCache",
@@ -3026,7 +3163,8 @@ function Start-ReacxGui {
     }
 
     $verTag = if ($osInfo.DisplayVer) { " ($($osInfo.DisplayVer))" } else { "" }
-    $ctrl.TxtHeaderOs.Text = "$($osInfo.ProductName)$verTag | Build $($osInfo.Build) | $($osInfo.Architecture) | PS $($osInfo.PSVersion)"
+    $edBadgePrefix = if ($script:ReacxState.Edition -eq "Win7") { "Win7 Edition | " } else { "" }
+    $ctrl.TxtHeaderOs.Text = "${edBadgePrefix}$($osInfo.ProductName)$verTag | Build $($osInfo.Build) | $($osInfo.Architecture) | PS $($osInfo.PSVersion)"
     $ctrl.TxtDetectedGpu.Text = "Detected GPU: $($gpuInfo.NamesText)"
 
     # CaretBrush is .NET 4.0+ only; apply at runtime so .NET 3.5 (stock Win7) loads XAML cleanly
@@ -3063,6 +3201,17 @@ function Start-ReacxGui {
     $ctrl.BtnWinMax.Add_Click({ & $toggleMax })
     $ctrl.BtnWinClose.Add_Click({ $window.Close() })
 
+    $isWin7Ed = ($script:ReacxState.Edition -eq "Win7")
+    if ($isWin7Ed) {
+        $window.Title = "Reacx - Windows 7 Edition"
+        $ctrl.NavWin7.Visibility = "Visible"
+        $ctrl.NavWin7Drivers.Visibility = "Visible"
+    } else {
+        $window.Title = "Reacx"
+        $ctrl.NavWin7.Visibility = "Collapsed"
+        $ctrl.NavWin7Drivers.Visibility = "Collapsed"
+    }
+
     if (Test-ReacxAdmin) {
         $ctrl.TxtAdminBadge.Text = "Administrator"
         $ctrl.BdrAdmin.Background = "#7F1D1D"; $ctrl.BdrAdmin.BorderBrush = "#EF4444"
@@ -3082,24 +3231,22 @@ function Start-ReacxGui {
     if (-not $hasWinget) {
         $ctrl.BtnWingetUpgradeAll.IsEnabled = $false
         $ctrl.OptPkgWinget.IsEnabled = $false
-        $ctrl.OptWin7Winget.IsEnabled = $false
         $ctrl.OptPkgWinget.ToolTip = "winget.exe requires Windows 10 or 11"
-        $ctrl.OptWin7Winget.ToolTip = "winget.exe requires Windows 10 or 11"
         $ctrl.OptPkgChoco.IsChecked = $true
-        $ctrl.OptWin7Choco.IsChecked = $true
         $ctrl.TxtGpuWingetHint.Text = "Winget unavailable on $($osInfo.OsKey)"
         foreach ($gb in $wingetGpuButtons) { $gb.IsEnabled = $false; $gb.ToolTip = "Requires Windows 10/11 with winget.exe" }
     } else {
         $ctrl.OptPkgWinget.IsChecked = $true
-        $ctrl.OptWin7Choco.IsChecked = $true
         $ctrl.TxtGpuWingetHint.Text = "Winget Ready (Silent GPU Tool Installs)"
     }
 
     if ($osInfo.OsKey -eq "Win7") {
-        $ctrl.TxtWin7Banner.Text = "Windows 7 SP1 Detected: All Win7-only tweaks & Chocolatey (.NET / Browsers / Steam / Emulators) are active."
+        $ctrl.TxtWin7Banner.Text = "Windows 7 SP1 Detected: All 8 Windows 7-exclusive tweaks below are active."
+        $ctrl.TxtWin7DriversBanner.Text = "Windows 7 SP1 Detected: Chocolatey-only Graphics, Audio, Chipset, .NET, Browsers, Steam & Emulators."
         $ctrl.TxtWin7TweakBadge.Text = "Active on Windows 7"
     } else {
-        $ctrl.TxtWin7Banner.Text = "Running on $($osInfo.OsKey): Win7-only tweaks are OS-Restricted below, while .NET, browsers & emulator installers work via Choco/Winget."
+        $ctrl.TxtWin7Banner.Text = "Running on $($osInfo.OsKey): Windows 7-only tweaks are OS-Restricted here. Use Win7 Drivers & Apps for .NET, Emulators & Drivers."
+        $ctrl.TxtWin7DriversBanner.Text = "Running on $($osInfo.OsKey): Uses Chocolatey exclusively for Win7 compatibility (Drivers, .NET, Browsers, Steam & Emulators)."
         $ctrl.TxtWin7TweakBadge.Text = "OS-Restricted on $($osInfo.OsKey)"
         $ctrl.BtnWin7RunTweaks.IsEnabled = $false
         $ctrl.BtnWin7UndoTweaks.IsEnabled = $false
@@ -3111,6 +3258,7 @@ function Start-ReacxGui {
         SidebarOpen      = $true
         TweakRows        = @{}
         AppRows          = @{}
+        Win7DriverRows   = @{}
         Win7AppRows      = @{}
         AppGroups        = @()
         AppxRows         = @{}
@@ -3133,7 +3281,7 @@ function Start-ReacxGui {
         $ctrl.BtnRunTweaks, $ctrl.BtnUndoTweaks, $ctrl.BtnRefreshStatus,
         $ctrl.BtnTweaksRun, $ctrl.BtnTweaksUndo, $ctrl.BtnTweaksRefresh,
         $ctrl.BtnRunPresetGaming, $ctrl.BtnRunPresetStandard, $ctrl.BtnRunPresetMinimal,
-        $ctrl.BtnInstallApps, $ctrl.BtnInstallChoco, $ctrl.BtnInstallWin7Apps,
+        $ctrl.BtnInstallApps, $ctrl.BtnInstallChoco, $ctrl.BtnWin7InstallChoco, $ctrl.BtnInstallWin7Drivers, $ctrl.BtnInstallWin7Apps,
         $ctrl.BtnRestorePoint, $ctrl.BtnSfc, $ctrl.BtnCleanTempWu,
         $ctrl.BtnDnsCloudflare, $ctrl.BtnDnsQuad9, $ctrl.BtnDnsGoogle, $ctrl.BtnDnsDhcp, $ctrl.BtnFlushWinsock,
         $ctrl.BtnRemoveAppx, $ctrl.BtnRemoveStartup, $ctrl.BtnWuDefault, $ctrl.BtnWuSecurity, $ctrl.BtnWuNoReboot,
@@ -3193,6 +3341,7 @@ function Start-ReacxGui {
             "PrivacyTelemetry"      = "Privacy"
             "GamingNetworkServices" = "Gaming & Net"
             "GpuTweaks"             = "GPU"
+            "Win7Tweaks"            = "Windows 7"
         }
         $enabledRows = @($ui.TweakRows.Values | Where-Object { $_.StatusTxt.Text -eq "Applied" })
         $partialRows = @($ui.TweakRows.Values | Where-Object { $_.StatusTxt.Text -eq "Partial" })
@@ -3450,6 +3599,7 @@ function Start-ReacxGui {
         $ctrl.PanelDebloat.Visibility       = if ($SectionKey -eq "Debloat") { "Visible" } else { "Collapsed" }
         $ctrl.PanelConfig.Visibility        = if ($SectionKey -eq "Config") { "Visible" } else { "Collapsed" }
         $ctrl.PanelUpdates.Visibility       = if ($SectionKey -eq "Updates") { "Visible" } else { "Collapsed" }
+        $ctrl.PanelWin7Drivers.Visibility   = if ($SectionKey -eq "Win7Drivers") { "Visible" } else { "Collapsed" }
 
         if ($isTweakSec) {
             $ctrl.TxtSectionTitle.Text = $Title
@@ -3469,10 +3619,14 @@ function Start-ReacxGui {
     $ctrl.NavWin7.Add_Checked({      & $switchSection "Win7" "" "" })
     $ctrl.NavDebloat.Add_Checked({   & $switchSection "Debloat" "" "" })
     $ctrl.NavConfig.Add_Checked({    & $switchSection "Config" "" "" })
-    $ctrl.NavUpdates.Add_Checked({   & $switchSection "Updates" "" "" })
+    $ctrl.NavUpdates.Add_Checked({     & $switchSection "Updates" "" "" })
+    $ctrl.NavWin7Drivers.Add_Checked({ & $switchSection "Win7Drivers" "" "" })
+    $ctrl.BtnWin7GoDrivers.Add_Click({ $ctrl.NavWin7Drivers.IsChecked = $true })
 
     $ctrl.BtnHomeGoPresets.Add_Click({ $ctrl.NavPresets.IsChecked = $true })
-    $ctrl.BtnHomeGoApps.Add_Click({    $ctrl.NavApps.IsChecked = $true })
+    $ctrl.BtnHomeGoApps.Add_Click({
+        if ($isWin7Ed -and (-not $hasWinget)) { $ctrl.NavWin7Drivers.IsChecked = $true } else { $ctrl.NavApps.IsChecked = $true }
+    })
     $ctrl.BtnHomeGoTweaks.Add_Click({  $ctrl.NavEssential.IsChecked = $true })
     $ctrl.BtnRefreshHomeSpecs.Add_Click({ & $refreshHomeHardware; $ctrl.TxtStatus.Text = "Specs & drives refreshed" })
     $ctrl.BtnRefreshDrives.Add_Click({    & $refreshHomeHardware; $ctrl.TxtStatus.Text = "Drives refreshed" })
@@ -3653,39 +3807,91 @@ function Start-ReacxGui {
         } @{ Ids = $ids; Mgr = $mgr } { & $updatePkgManagerUi }
     })
 
-    # --- Windows 7 & .NET Hub Apps + Win7-Only Tweaks ---
-    $getWin7PkgManager = { if ($ctrl.OptWin7Choco.IsChecked) { "Chocolatey" } else { "Winget" } }
-
+    # --- Win7 Drivers (Graphics, Audio, Chipset, SDIO) & .NET / Apps / Emulators (Chocolatey-Only) ---
     $updateWin7SelectedCount = {
-        $n = @($ui.Win7AppRows.Values | Where-Object { $_.CheckBox.IsChecked -and $_.CheckBox.IsEnabled }).Count
-        $ctrl.BtnInstallWin7Apps.Content = "Install Selected ($n)"
+        $drvN = @($ui.Win7DriverRows.Values | Where-Object { $_.CheckBox.IsChecked -and $_.CheckBox.IsEnabled }).Count
+        $appN = @($ui.Win7AppRows.Values | Where-Object { $_.CheckBox.IsChecked -and $_.CheckBox.IsEnabled }).Count
+        $ctrl.BtnInstallWin7Drivers.Content = "Install Drivers ($drvN)"
+        $ctrl.BtnInstallWin7Apps.Content = "Install Apps ($appN)"
     }
 
     $updateWin7PkgUi = {
-        $wMgr = & $getWin7PkgManager
-        foreach ($row in $ui.Win7AppRows.Values) {
+        $chocoReady = Test-ReacxChocoExists
+        if ($chocoReady) {
+            $ctrl.TxtWin7ChocoBadge.Text = "Chocolatey Ready (Win7)"
+            $ctrl.BtnWin7InstallChoco.Content = "Chocolatey Installed"
+        } else {
+            $ctrl.TxtWin7ChocoBadge.Text = "Chocolatey Only (Auto-Bootstrap)"
+            $ctrl.BtnWin7InstallChoco.Content = "Install Chocolatey"
+        }
+        foreach ($row in (@($ui.Win7DriverRows.Values) + @($ui.Win7AppRows.Values))) {
             $a = $row.App
-            $pkgId = if ($wMgr -eq "Winget") { $a.WingetId } else { $a.ChocoId }
-            if ($pkgId) {
+            if ($a.ChocoId) {
                 $row.CheckBox.IsEnabled = $true
                 $row.CardBorder.Opacity = 1.0
-                $row.PkgBadge.Text = if ($wMgr -eq "Winget") { "winget: $pkgId" } else { "choco: $pkgId" }
+                $row.PkgBadge.Text = "choco: $($a.ChocoId)"
                 $row.PkgBadge.Foreground = "#9CA3AF"
             } else {
                 $row.CheckBox.IsEnabled = $false
                 $row.CheckBox.IsChecked = $false
                 $row.CardBorder.Opacity = 0.45
-                $row.PkgBadge.Text = if ($wMgr -eq "Winget") { "Choco only" } else { "Winget only" }
+                $row.PkgBadge.Text = "No Choco pkg"
                 $row.PkgBadge.Foreground = "#F59E0B"
             }
         }
         & $updateWin7SelectedCount
     }
 
-    $buildWin7AppsPanel = {
+    $newWin7Card = {
+        param($AppItem, [scriptblock]$OnToggle, $ChkStyle)
+        $bdr = New-Object System.Windows.Controls.Border
+        $bdr.Background = "#141419"; $bdr.BorderBrush = "#2C2C36"; $bdr.BorderThickness = "1"
+        $bdr.CornerRadius = "5"; $bdr.Padding = "9,6"; $bdr.Margin = "0,0,0,5"
+
+        $sp = New-Object System.Windows.Controls.StackPanel
+        $dp = New-Object System.Windows.Controls.DockPanel
+
+        $chk = New-Object System.Windows.Controls.CheckBox
+        $chk.Style = $ChkStyle; $chk.Content = $AppItem.Name; $chk.FontWeight = "SemiBold"
+        $chk.Add_Checked($OnToggle)
+        $chk.Add_Unchecked($OnToggle)
+        [void]$dp.Children.Add($chk)
+
+        $pkgTxt = New-Object System.Windows.Controls.TextBlock
+        $pkgTxt.FontSize = 9.5; $pkgTxt.Foreground = "#9CA3AF"; $pkgTxt.VerticalAlignment = "Center"
+        [System.Windows.Controls.DockPanel]::SetDock($pkgTxt, "Right")
+        [void]$dp.Children.Add($pkgTxt)
+        [void]$sp.Children.Add($dp)
+
+        $sub = New-Object System.Windows.Controls.TextBlock
+        $sub.Text = $AppItem.Description; $sub.FontSize = 10.5; $sub.Foreground = "#9CA3AF"; $sub.TextWrapping = "Wrap"; $sub.Margin = "23,2,0,0"
+        [void]$sp.Children.Add($sub)
+
+        $bdr.Child = $sp
+        return (New-Object PSObject -Property @{
+            App = $AppItem; CardBorder = $bdr; CheckBox = $chk; PkgBadge = $pkgTxt
+        })
+    }
+
+    $buildWin7DriversAndAppsPanels = {
+        $hw7 = Get-ReacxWin7HardwareSummary
+        $ctrl.TxtWin7HwGpu.Text   = "GPU: $($hw7.GpuText)"
+        $ctrl.TxtWin7HwAudio.Text = "Audio: $($hw7.AudioText)"
+        $ctrl.TxtWin7HwNet.Text   = "Network: $($hw7.NetText)"
+
+        $chkStyle = $window.FindResource("RedCheckBox")
+
+        $ctrl.PnlWin7Drivers.Children.Clear()
+        $ui.Win7DriverRows.Clear()
+        $w7Drivers = Get-ReacxWin7DriversCatalog
+        foreach ($d in $w7Drivers) {
+            $rowObj = & $newWin7Card $d $updateWin7SelectedCount $chkStyle
+            [void]$ctrl.PnlWin7Drivers.Children.Add($rowObj.CardBorder)
+            $ui.Win7DriverRows[$d.Id] = $rowObj
+        }
+
         $ctrl.PnlWin7Apps.Children.Clear()
         $ui.Win7AppRows.Clear()
-        $chkStyle = $window.FindResource("RedCheckBox")
         $w7Apps = @($appsCatalog | Where-Object { $_.Win7Pack })
         $w7Cats = @()
         foreach ($a in $w7Apps) { if ($w7Cats -notcontains $a.Category) { $w7Cats += $a.Category } }
@@ -3698,41 +3904,42 @@ function Start-ReacxGui {
             [void]$ctrl.PnlWin7Apps.Children.Add($hdr)
 
             foreach ($a in ($w7Apps | Where-Object { $_.Category -eq $cName })) {
-                $bdr = New-Object System.Windows.Controls.Border
-                $bdr.Background = "#141419"; $bdr.BorderBrush = "#2C2C36"; $bdr.BorderThickness = "1"
-                $bdr.CornerRadius = "5"; $bdr.Padding = "9,6"; $bdr.Margin = "0,0,0,5"
-
-                $sp = New-Object System.Windows.Controls.StackPanel
-                $dp = New-Object System.Windows.Controls.DockPanel
-
-                $chk = New-Object System.Windows.Controls.CheckBox
-                $chk.Style = $chkStyle; $chk.Content = $a.Name; $chk.FontWeight = "SemiBold"
-                $chk.Add_Checked({ & $updateWin7SelectedCount })
-                $chk.Add_Unchecked({ & $updateWin7SelectedCount })
-                [void]$dp.Children.Add($chk)
-
-                $pkgTxt = New-Object System.Windows.Controls.TextBlock
-                $pkgTxt.FontSize = 9.5; $pkgTxt.Foreground = "#9CA3AF"; $pkgTxt.VerticalAlignment = "Center"
-                [System.Windows.Controls.DockPanel]::SetDock($pkgTxt, "Right")
-                [void]$dp.Children.Add($pkgTxt)
-                [void]$sp.Children.Add($dp)
-
-                $sub = New-Object System.Windows.Controls.TextBlock
-                $sub.Text = $a.Description; $sub.FontSize = 10.5; $sub.Foreground = "#9CA3AF"; $sub.TextWrapping = "Wrap"; $sub.Margin = "23,2,0,0"
-                [void]$sp.Children.Add($sub)
-
-                $bdr.Child = $sp
-                [void]$ctrl.PnlWin7Apps.Children.Add($bdr)
-                $ui.Win7AppRows[$a.Id] = New-Object PSObject -Property @{
-                    App = $a; CardBorder = $bdr; CheckBox = $chk; PkgBadge = $pkgTxt
-                }
+                $rowObj = & $newWin7Card $a $updateWin7SelectedCount $chkStyle
+                [void]$ctrl.PnlWin7Apps.Children.Add($rowObj.CardBorder)
+                $ui.Win7AppRows[$a.Id] = $rowObj
             }
         }
         & $updateWin7PkgUi
     }
 
-    $ctrl.OptWin7Choco.Add_Checked({  & $updateWin7PkgUi })
-    $ctrl.OptWin7Winget.Add_Checked({ & $updateWin7PkgUi })
+    $ctrl.BtnWin7InstallChoco.Add_Click({
+        & $startWorker "Installing Chocolatey for Win7..." { [void](Install-ReacxChocolatey) } @{} { & $updatePkgManagerUi; & $updateWin7PkgUi }
+    })
+    $ctrl.BtnWin7SelectDrvCore.Add_Click({
+        $coreDrvIds = @("drv_realtek_audio", "drv_intel_chipset", "drv_sdio", "drv_openal", "drv_klite_full")
+        foreach ($r in $ui.Win7DriverRows.Values) {
+            if ($r.CheckBox.IsEnabled) { $r.CheckBox.IsChecked = ($coreDrvIds -contains $r.App.Id) }
+        }
+        & $updateWin7SelectedCount
+    })
+    $ctrl.BtnWin7DrvClear.Add_Click({
+        foreach ($r in $ui.Win7DriverRows.Values) { $r.CheckBox.IsChecked = $false }
+        & $updateWin7SelectedCount
+    })
+    $ctrl.BtnInstallWin7Drivers.Add_Click({
+        $ids = @($ui.Win7DriverRows.Values | Where-Object { $_.CheckBox.IsChecked -and $_.CheckBox.IsEnabled } | ForEach-Object { $_.App.Id })
+        if ($ids.Count -eq 0) { $ctrl.TxtStatus.Text = "No Win7 drivers selected"; return }
+        & $startWorker "Installing $($ids.Count) Win7 drivers (Chocolatey)..." {
+            param($Ids)
+            Invoke-ReacxBatchAppInstall -AppIds $Ids -Manager "Chocolatey"
+        } @{ Ids = $ids } { & $updatePkgManagerUi; & $updateWin7PkgUi }
+    })
+    $ctrl.BtnWin7NvLegacy.Add_Click({    Start-Process "https://www.nvidia.com/Download/Find.aspx?lang=en-us" })
+    $ctrl.BtnWin7AmdLegacy.Add_Click({   Start-Process "https://www.amd.com/en/support/download/drivers.html" })
+    $ctrl.BtnWin7IntelLegacy.Add_Click({ Start-Process "https://www.intel.com/content/www/us/en/download-center/home.html" })
+    $ctrl.BtnWin7RealtekWeb.Add_Click({  Start-Process "https://www.realtek.com/Download/List?cate_id=593" })
+    $ctrl.BtnWin7DevMgmt.Add_Click({     try { Start-Process "devmgmt.msc" } catch { Write-ReacxLog "Could not launch Device Manager: $($_.Exception.Message)" "WARN" } })
+
     $ctrl.BtnWin7SelectPack.Add_Click({
         $coreIds = @("app_dotnet48", "app_dotnet6", "app_vcredist", "app_directx", "app_supermium", "app_steam", "app_7zip")
         foreach ($r in $ui.Win7AppRows.Values) {
@@ -3751,13 +3958,12 @@ function Start-ReacxGui {
         & $updateWin7SelectedCount
     })
     $ctrl.BtnInstallWin7Apps.Add_Click({
-        $wMgr = & $getWin7PkgManager
         $ids = @($ui.Win7AppRows.Values | Where-Object { $_.CheckBox.IsChecked -and $_.CheckBox.IsEnabled } | ForEach-Object { $_.App.Id })
         if ($ids.Count -eq 0) { $ctrl.TxtStatus.Text = "No Win7 apps selected"; return }
-        & $startWorker "Installing $($ids.Count) Win7 apps ($wMgr)..." {
-            param($Ids, $Mgr)
-            Invoke-ReacxBatchAppInstall -AppIds $Ids -Manager $Mgr
-        } @{ Ids = $ids; Mgr = $wMgr } { & $updatePkgManagerUi; & $updateWin7PkgUi }
+        & $startWorker "Installing $($ids.Count) Win7 apps (Chocolatey)..." {
+            param($Ids)
+            Invoke-ReacxBatchAppInstall -AppIds $Ids -Manager "Chocolatey"
+        } @{ Ids = $ids } { & $updatePkgManagerUi; & $updateWin7PkgUi }
     })
     $ctrl.BtnWin7Net48Web.Add_Click({ Start-Process "https://go.microsoft.com/fwlink/?linkid=2088631" })
     $ctrl.BtnWin7KbTls.Add_Click({    Start-Process "https://www.catalog.update.microsoft.com/Search.aspx?q=KB3140245" })
@@ -3983,7 +4189,7 @@ function Start-ReacxGui {
 
     & $buildTweaksList
     & $buildAppsCatalog
-    & $buildWin7AppsPanel
+    if ($isWin7Ed) { & $buildWin7DriversAndAppsPanels }
     & $refreshHomeHardware
     & $switchSection "Home" "Home" ""
     & $buildAppxChecklist
@@ -4001,6 +4207,7 @@ function Start-ReacxGui {
 $script:ReacxState.DryRun = [bool]$DryRun
 $script:ReacxState.SkipElevation = [bool]$SkipElevation
 $script:ReacxState.SkipRestore = [bool]$SkipRestorePoint
+if ($Win7Edition) { $script:ReacxState.Edition = "Win7" }
 Initialize-ReacxDirs
 
 if (-not (Invoke-ReacxSelfElevate -ScriptPath $MyInvocation.MyCommand.Path -ForwardParams $PSBoundParameters)) {
@@ -4012,7 +4219,7 @@ if (-not $NoGui -and [System.Threading.Thread]::CurrentThread.ApartmentState -ne
     $launchTarget = if ($MyInvocation.MyCommand.Path) { $MyInvocation.MyCommand.Path } else { New-ReacxTempEntryFile }
     $ap = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", ('"' + $launchTarget + '"'))
     if ($MyInvocation.MyCommand.Path) {
-        if ($DryRun) { $ap += "-DryRun" }; if ($SkipElevation) { $ap += "-SkipElevation" }; if ($SkipRestorePoint) { $ap += "-SkipRestorePoint" }
+        if ($DryRun) { $ap += "-DryRun" }; if ($SkipElevation) { $ap += "-SkipElevation" }; if ($SkipRestorePoint) { $ap += "-SkipRestorePoint" }; if ($Win7Edition) { $ap += "-Win7Edition" }
         if ($Preset) { $ap += @("-Preset", ('"' + $Preset + '"')) }; if ($Config) { $ap += @("-Config", ('"' + $Config + '"')) }; if ($Revert) { $ap += "-Revert" }
     }
     Start-Process -FilePath $psExe -ArgumentList ($ap -join " ")
